@@ -128,7 +128,7 @@ jobs:
           # https://github.com/dart-lang/sdk/issues/64942
           - os: ubuntu-26.04
             arch: arm64
-            sdk: "3.15.0-185.0.dev"
+            sdk: "3.15.0-190.0.dev"
 
     env:
       DASH__SUPPRESS_ANALYTICS: "true"
