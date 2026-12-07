@@ -180,9 +180,14 @@ Future<String> findLibraryFile(
   String libName,
   String searchDir, {
   required Kind kind,
+  String? frameworkName,
 }) => switch (kind) {
   .static => findStaticLibraryFile(libName, searchDir),
-  .shared => findDynamicLibraryFile(libName, searchDir),
+  .shared => findDynamicLibraryFile(
+    libName,
+    searchDir,
+    frameworkName: frameworkName,
+  ),
 };
 
 Future<String> findStaticLibraryFile(String libName, String searchDir) async {
@@ -195,7 +200,11 @@ Future<String> findStaticLibraryFile(String libName, String searchDir) async {
   );
 }
 
-Future<String> findDynamicLibraryFile(String libName, String searchDir) async {
+Future<String> findDynamicLibraryFile(
+  String libName,
+  String searchDir, {
+  String? frameworkName,
+}) async {
   final libPath = p.join(searchDir, libName);
   // 优先找这个文件
   if (await File(libPath).exists()) return libPath;
@@ -217,6 +226,12 @@ Future<String> findDynamicLibraryFile(String libName, String searchDir) async {
         files.add(file);
       }
     }
+  }
+
+  if (files.isEmpty && frameworkName != null) {
+    final path = p.join(searchDir, '$frameworkName.framework', frameworkName);
+    final binary = File(path);
+    if (await binary.exists()) return path;
   }
 
   if (files.isEmpty) {

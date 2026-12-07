@@ -70,6 +70,11 @@ class XmakeLinker({
       input.config.code.targetOS.libraryFileName(libHintName, linkMode),
       libDir.toFilePath(),
       kind: .shared,
+      frameworkName:
+          input.config.code.targetOS == OS.iOS ||
+              input.config.code.targetOS == OS.macOS
+          ? libHintName
+          : null,
     );
 
     output.assets.code.add(

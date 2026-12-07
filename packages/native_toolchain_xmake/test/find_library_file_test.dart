@@ -114,4 +114,77 @@ void main() {
       throwsA(isA<FileSystemException>()),
     );
   });
+
+  Future<String> createFramework({String name = 'mujoco'}) async {
+    final file = File(p.join(directory.path, '$name.framework', name));
+    await file.create(recursive: true);
+    return file.path;
+  }
+
+  test('Apple framework resolves to its binary', () async {
+    final binary = await createFramework();
+    expect(
+      await findLibraryFile(
+        'libmujoco.dylib',
+        directory.path,
+        kind: .shared,
+        frameworkName: 'mujoco',
+      ),
+      binary,
+    );
+  });
+
+  test('Framework names retain their lib prefix', () async {
+    final binary = await createFramework(name: 'libfoo');
+    expect(
+      await findLibraryFile(
+        'liblibfoo.dylib',
+        directory.path,
+        kind: .shared,
+        frameworkName: 'libfoo',
+      ),
+      binary,
+    );
+  });
+
+  test('Framework lookup is exact and opt-in', () async {
+    await createFramework(name: 'other');
+    await expectLater(
+      findLibraryFile(
+        'libmujoco.dylib',
+        directory.path,
+        kind: .shared,
+        frameworkName: 'mujoco',
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    await createFramework();
+    await expectLater(
+      findLibraryFile('libmujoco.dylib', directory.path, kind: .shared),
+      throwsA(isA<FileSystemException>()),
+    );
+    await expectLater(
+      findLibraryFile(
+        'libmujoco.a',
+        directory.path,
+        kind: .static,
+        frameworkName: 'mujoco',
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+  });
+
+  test('Ordinary dylib takes precedence over a framework', () async {
+    await createFramework();
+    final dylib = await create('libmujoco.dylib');
+    expect(
+      await findLibraryFile(
+        'libmujoco.dylib',
+        directory.path,
+        kind: .shared,
+        frameworkName: 'mujoco',
+      ),
+      dylib,
+    );
+  });
 }

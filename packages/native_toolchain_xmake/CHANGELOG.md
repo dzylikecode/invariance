@@ -1,3 +1,11 @@
+## 0.2.3
+
+- **fix**: find dynamic libraries inside iOS and macOS frameworks.
+
+---
+
+- **修复**：在IOS和MacOS 的目录中查找动态库
+
 ## 0.2.2
 
 - **feature**: pass custom xmake configuration options in build and link hooks.
