@@ -106,6 +106,30 @@ void main(List<String> args) async {
 }
 ```
 
+
+## Custom xmake options
+
+Pass project options to both build and link using `configureOptions`:
+
+```dart
+final library = XmakeLibrary(
+  target: 'onnxruntime',
+  assetName: 'src/native/onnxruntime.g.dart',
+  linkHook: LinkHookMode.never,
+  configureOptions: {
+    'gpu': true,
+    'onnxruntime_version': '1.17.3',
+  },
+);
+```
+
+Values can be strings, booleans, or integers; booleans become `y` or `n`.
+Each option is passed as a separate argument. Toolchain-controlled options,
+including `plat`, `arch`, `kind`, and `keep_symbols`, cannot be overridden.
+
+Changing options keeps the existing install directories. If stale files remain,
+clear the install directory and the project's hook cache, then rebuild.
+
 ## xmake
 
 - [xmake and Dart hooks](../../example/project_xmake/)

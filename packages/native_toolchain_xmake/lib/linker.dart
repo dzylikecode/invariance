@@ -11,6 +11,7 @@ class XmakeLinker({
   required final Uri projectRoot,
   final Uri? installDir,
   required final Logger logger,
+  final Map<String, Object> configureOptions = const {},
 }) {
   final libHintName = libHintName ?? target;
 
@@ -43,7 +44,11 @@ class XmakeLinker({
     );
 
     // Configure the complete symbol list for this link invocation.
-    await xmake.config(clean: true, symbolsToKeep: symbols);
+    await xmake.config(
+      clean: true,
+      symbolsToKeep: symbols,
+      configureOptions: configureOptions,
+    );
     await xmake.build(target: target);
     final platformInstallDir = (installDir ?? input.outputDirectory)
         .resolveUri(.directory(input.config.code.targetOS.name))

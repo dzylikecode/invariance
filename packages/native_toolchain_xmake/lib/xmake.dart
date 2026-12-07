@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 
 import 'android.dart';
 import 'src/lua.dart';
+import 'src/configure_options.dart';
 
 Future<String> getXmakeVersion() async {
   final output = await getXmakeInfo();
@@ -77,6 +78,7 @@ ${result.stdout}
   Future<void> config({
     bool clean = false,
     Iterable<String>? symbolsToKeep,
+    Map<String, Object> configureOptions = const {},
   }) async {
     final (os, arch) = _target(
       codeConfig.targetOS,
@@ -117,6 +119,7 @@ ${result.stdout}
         _              => [],
       },
       // dart format on
+      ...configureArguments(configureOptions),
       '--mode=release',
       '--kind=$kind',
       if (symbolsToKeep != null)

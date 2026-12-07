@@ -36,6 +36,13 @@ class XmakeLibrary({
   final String? libHintName,
   required final String assetName,
   final LinkHookMode linkHook = .auto,
+
+  /// Custom xmake project options, for example `{'gpu': true}`.
+  ///
+  /// Values must be strings, booleans, or integers. Toolchain-managed
+  /// options such as `plat`, `arch`, and `kind` cannot be overridden.
+  /// Use the same options in build and link hooks.
+  final Map<String, Object> configureOptions = const {},
   Logger? logger,
 }) {
   final logger = logger ?? Logger('XmakeLibrary:$target')
@@ -57,6 +64,7 @@ class XmakeLibrary({
       installDir: installDir,
       logger: logger,
       linkHook: linkHook,
+      configureOptions: configureOptions,
     );
 
     await builder.run(input: input, output: output);
@@ -76,6 +84,7 @@ class XmakeLibrary({
       assetName: assetName,
       projectRoot: input.packageRoot,
       logger: logger,
+      configureOptions: configureOptions,
     );
 
     await linker.run(

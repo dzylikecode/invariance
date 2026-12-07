@@ -1,3 +1,11 @@
+## 0.2.2
+
+- **feature**: pass custom xmake configuration options in build and link hooks.
+
+---
+
+- **功能**：在 build 和 link hook 中传递自定义 xmake 配置选项。
+
 ## 0.2.1
 
 - **update**: refine the `dart-xmake` skill and recommend installing the Dart and Xmake skills as its foundation.

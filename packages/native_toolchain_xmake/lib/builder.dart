@@ -13,6 +13,7 @@ class XmakeBuilder({
   Uri? installDir,
   required final Logger logger,
   required final LinkHookMode linkHook,
+  final Map<String, Object> configureOptions = const {},
 }) {
   final libHintName = libHintName ?? target;
   final installDir = installDir ?? projectRoot.resolveUri(.directory('dist'));
@@ -47,7 +48,7 @@ class XmakeBuilder({
     );
 
     // Build does not consume a symbol list from an earlier link invocation.
-    await xmake.config(clean: true);
+    await xmake.config(clean: true, configureOptions: configureOptions);
     await xmake.build(target: target);
     final platformInstallDir = installDir
         .resolveUri(.directory(input.config.code.targetOS.name))

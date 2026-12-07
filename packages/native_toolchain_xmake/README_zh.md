@@ -110,6 +110,29 @@ void main(List<String> args) async {
 }
 ```
 
+
+## 自定义 xmake 选项
+
+通过 `configureOptions` 将项目选项传给 build 和 link：
+
+```dart
+final library = XmakeLibrary(
+  target: 'onnxruntime',
+  assetName: 'src/native/onnxruntime.g.dart',
+  linkHook: .never,
+  configureOptions: {
+    'gpu': true,
+    'onnxruntime_version': '1.17.3',
+  },
+);
+```
+
+选项值支持字符串、布尔值和整数；布尔值转换为 `y` 或 `n`。每个选项作为独立
+参数传递。工具链管理的 `plat`、`arch`、`kind`、`keep_symbols` 等选项不能覆盖。
+
+切换选项时仍使用现有的安装目录。如果旧文件残留，清理安装目录及项目的 hook
+缓存后重新构建。
+
 ## xmake
 
 - [xmake 与 dart hook](../../example/project_xmake/)
