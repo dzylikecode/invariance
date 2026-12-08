@@ -1,3 +1,11 @@
+## 0.2.4
+
+- **fix**: iOS simulator exports in build and link hooks by writing libraries to `ios_simulator/<arch>/lib/` so they no longer overwrite device libraries.
+
+---
+
+- **修复**：iOS 模拟器与真机的导出路径冲突。build 和 link hook 将模拟器库导出到 `ios_simulator/<arch>/lib/`，避免覆盖同架构的真机产物。
+
 ## 0.2.3
 
 - **fix**: find dynamic libraries inside iOS and macOS frameworks.

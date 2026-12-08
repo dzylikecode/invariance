@@ -1,4 +1,3 @@
-import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:native_toolchain_xmake/native_toolchain_xmake.dart';
 

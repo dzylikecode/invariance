@@ -50,9 +50,10 @@ class XmakeLinker({
       configureOptions: configureOptions,
     );
     await xmake.build(target: target);
-    final platformInstallDir = (installDir ?? input.outputDirectory)
-        .resolveUri(.directory(input.config.code.targetOS.name))
-        .resolveUri(.directory(input.config.code.targetArchitecture.name));
+    final platformInstallDir = hashPkgUri(
+      installDir ?? input.outputDirectory,
+      input.config.code,
+    );
 
     await xmake.install(
       target: target,

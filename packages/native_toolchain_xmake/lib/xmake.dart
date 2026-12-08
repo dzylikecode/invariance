@@ -86,8 +86,8 @@ ${result.stdout}
     );
 
     bool isCross =
-        !(codeConfig.targetOS == OS.current &&
-            codeConfig.targetArchitecture == Architecture.current);
+        !(codeConfig.targetOS == .current &&
+            codeConfig.targetArchitecture == .current);
 
     return call([
       'f',
@@ -249,4 +249,16 @@ Future<String> findDynamicLibraryFile(
     return length != 0 ? length : a.path.compareTo(b.path);
   });
   return files.first.path;
+}
+
+Uri hashPkgUri(Uri base, CodeConfig codeConfig) {
+  final isIOSSimulator =
+      codeConfig.targetOS == .iOS &&
+      codeConfig.iOS.targetSdk == .iPhoneSimulator;
+  final os = isIOSSimulator
+      // ignore: prefer_interpolation_to_compose_strings
+      ? codeConfig.targetOS.name + '_simulator'
+      : codeConfig.targetOS.name;
+  final arch = codeConfig.targetArchitecture.name;
+  return base.resolveUri(.directory('$os/$arch/'));
 }

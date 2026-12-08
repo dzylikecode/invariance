@@ -50,9 +50,7 @@ class XmakeBuilder({
     // Build does not consume a symbol list from an earlier link invocation.
     await xmake.config(clean: true, configureOptions: configureOptions);
     await xmake.build(target: target);
-    final platformInstallDir = installDir
-        .resolveUri(.directory(input.config.code.targetOS.name))
-        .resolveUri(.directory(input.config.code.targetArchitecture.name));
+    final platformInstallDir = hashPkgUri(installDir, input.config.code);
 
     await xmake.install(
       target: target,
