@@ -2,6 +2,19 @@ name: embed_assets
 description: Tree-shakeable C23 #embed file assets and code generator for Dart.
 version: 0.1.0
 
+platforms:
+  windows:
+  linux:
+  macos:
+  android:
+  ios:
+
+topics: 
+  - native
+  - embed
+  - assets
+  - hooks
+
 environment:
   sdk: ^3.13.0
 

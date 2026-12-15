@@ -6,7 +6,6 @@ void main(List<String> args) => build(
   (input, output) => buildEmbedAssets(
     input: input,
     output: output,
-    libraryName: 'embed_assets',
     assetName: 'embed.dart',
   ),
 );

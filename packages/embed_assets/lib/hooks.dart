@@ -10,8 +10,8 @@ import 'package:record_use/record_use.dart';
 Future<void> buildEmbedAssets({
   required BuildInput input,
   required BuildOutputBuilder output,
-  required String libraryName,
   required String assetName,
+  String? libraryName,
   String std = 'c23',
 }) async {
   if (!input.config.buildCodeAssets) return;
@@ -19,8 +19,9 @@ Future<void> buildEmbedAssets({
   final sources = _relativeSources(input.packageRoot, 'src/embedded');
   if (sources.isEmpty) return;
 
+  final resolvedLibrary = libraryName ?? '${input.packageName}_assets';
   final library = CLibrary(
-    name: libraryName,
+    name: resolvedLibrary,
     assetName: assetName,
     sources: sources,
     includes: const ['include'],
@@ -29,7 +30,7 @@ Future<void> buildEmbedAssets({
   await library.build(input: input, output: output);
 
   output.dependencies.addAll([
-    input.packageRoot.resolve('include/$libraryName.h'),
+    input.packageRoot.resolve('include/$resolvedLibrary.h'),
     ..._filesIn(input.packageRoot.resolve('src/embedded/')),
     ..._filesIn(input.packageRoot.resolve('assets/')),
   ]);
@@ -40,9 +41,9 @@ Future<void> buildEmbedAssets({
 Future<void> linkEmbedAssets({
   required LinkInput input,
   required LinkOutputBuilder output,
-  required String libraryName,
   required String assetName,
   required Map<String, String> recordUseMapping,
+  String? libraryName,
   String std = 'c23',
 }) async {
   final targetAssetId = 'package:${input.packageName}/$assetName';
@@ -57,8 +58,9 @@ Future<void> linkEmbedAssets({
       .map((method) => recordUseMapping[method.name])
       .whereType<String>();
 
+  final resolvedLibrary = libraryName ?? '${input.packageName}_assets';
   final library = CLibrary(
-    name: libraryName,
+    name: resolvedLibrary,
     assetName: assetName,
     sources: sources,
     includes: const ['include'],

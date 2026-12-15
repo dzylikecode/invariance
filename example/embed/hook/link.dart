@@ -7,7 +7,6 @@ void main(List<String> args) => link(
   (input, output) => linkEmbedAssets(
     input: input,
     output: output,
-    libraryName: 'embed_assets',
     assetName: 'embed.dart',
     recordUseMapping: embedAssetsRecordUseMapping,
   ),
