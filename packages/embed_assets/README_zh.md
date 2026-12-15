@@ -90,8 +90,11 @@ dart pub add embed_assets hooks dev:build_runner
     );
     ```
 
+现在可以同步地读取文件了
 
 ```dart
+import 'package:example/src/assets.dart' show file1Txt;
+
 final size = file1Txt.length;        // 获取字节长度，不创建视图对象
 final view = file1Txt.bytes;         // 零拷贝只读 Uint8List 视图
 final mutable = file1Txt.clone();    // 显式分配 Dart 堆上的可写副本
