@@ -2,20 +2,34 @@
 
 [English](README.md) | [中文](README_zh.md)
 
-基于 C23 `#embed` 的 Dart 可裁剪文件资产与代码生成器。
+基于 C23 `#embed` 与 `build_runner` 的 Dart 可裁剪文件资产生成器。
 
 ## 特性
 
 - **单注解声明**：使用 `@EmbedAsset` 标注 `const` 顶层变量或 `static const` 字段，写法类似 `freezed`。
-- **三合一分部文件**：直接生成单个 `.g.dart` 分部文件，内置 `@Native` + `@RecordUse()` 绑定、`EmbedAssetSlice`、`embedAssetsRecordUseMapping` 和 `_$<name>` 常量，无需额外运行 `ffigen` 或安装 `libclang`。
-- **按资产拆分 C23 `#embed` 单元**：每个资产独立生成 `src/embedded/<symbol>.c`，修改单个资产时只重编对应编译单元。
+- **`build_runner` 一对三生成**：每个包含 `@EmbedAsset` 的 `lib/<name>.dart` 固定产出 `lib/<name>.g.dart`、`include/<name>.h` 和 `src/<name>.c`，无需额外 CLI、`ffigen` 或 `libclang`。
 - **默认零拷贝**：`EmbeddedFile.bytes` 返回由原生库只读数据段直接支撑的不可变视图；需要可写缓冲区时显式调用 `clone()`。
 - **配合 `native_toolchain_c` 自动裁剪**：内置 `buildEmbedAssets` 和 `linkEmbedAssets` hook 辅助函数，在 `dart build` 时自动裁剪未引用的资产符号。
 
 ## 环境要求
 
 - Dart SDK `^3.13.0`（使用了 primary constructor 与 `record_use`）。
-- 支持 C23 `#embed` 的 C 编译器（Clang 19+、GCC 15+ 或 MSVC 19.44+）。
+- 支持 C23 `#embed` 的 C 编译器。示例已在 Apple Clang 21 上通过验证。
+
+## 安装
+
+在声明资源的包中添加以下依赖，然后运行 `dart pub get`。
+
+```yaml
+dependencies:
+  embed_assets: ^0.2.0
+  hooks: ^2.2.0
+
+dev_dependencies:
+  build_runner: ^2.16.1
+```
+
+**从 0.1.0 升级**时，先用旧版的 `dart run embed_assets clean` 清理生成文件。如果已经升级，只需移除 `include/` 下旧版生成的头文件和 `src/embedded/` 下旧版生成的 C 文件。将脚本中的生成命令改为 `dart run build_runner build`，已有的 `@EmbedAsset` 声明可以保留。
 
 ## 使用方式
 
@@ -47,28 +61,20 @@ final view = RawAssets.model.bytes;         // 零拷贝只读 Uint8List 视图
 final mutable = RawAssets.model.clone();    // 显式分配 Dart 堆上的可写副本
 ```
 
-### 2. 运行生成器
+### 2. 运行 `build_runner`
 
 ```bash
-dart run embed_assets generate
-dart run embed_assets generate --check
-dart run embed_assets watch
-dart run embed_assets clean
+dart run build_runner build
+dart run build_runner watch
 ```
 
-参数说明：
-
-- `--root <dir>`：指定目标包根目录（默认为当前工作目录）。
-- `--check`：搭配 `generate` 使用，仅检查生成文件是否最新，不写入磁盘（存在漂移时返回非零退出码）。
-- `--debounce <dur>`：搭配 `watch` 使用，声明编辑事件的防抖窗口（默认 `200ms`）。
-
-生成目录结构：
+`lib/assets.dart` 对应的生成产物布局：
 
 ```text
 <package_root>/
-├── include/<pkg>_assets.h
-├── src/embedded/<symbol>.c
-└── lib/<source>.g.dart
+├── include/assets.h
+├── src/assets.c
+└── lib/assets.g.dart
 ```
 
 ### 3. 配置 Hooks（`native_toolchain_c`）
@@ -105,7 +111,7 @@ void main(List<String> args) => link(
 );
 ```
 
-生成器与 hook 默认都会将 `libraryName` 推导为 `<packageName>_assets`，必要时可显式传入覆盖。
+`assetName` 填写 Dart 库相对于 `lib/` 的路径。两个 hook 的 `libraryName` 默认都是 `<packageName>_assets`。如果多个库都声明了资源，请为每个库分别调用两个辅助函数，为不同库指定不同的 `libraryName`，并在链接时传入各自的 `embedAssetsRecordUseMapping`。
 
 ## 示例
 

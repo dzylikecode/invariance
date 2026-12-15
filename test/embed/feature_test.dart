@@ -28,8 +28,8 @@ void main() {
     });
   }, timeout: const Timeout(Duration(minutes: 5)));
 
-  // 仅修改临时副本，检查含零字节、非 UTF-8 内容的资源和可修改副本。
-  test('Binary assets return independent byte copies', () async {
+  // 仅修改临时副本，检查二进制资源的只读视图和可修改副本。
+  test('Binary assets expose read-only bytes and mutable clones', () async {
     await inTestProject('embed', (packageUri) async {
       final rootBytes = await File.fromUri(
         packageUri.resolve('assets/file1.txt'),
@@ -45,35 +45,46 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
 
-List<Map<String, String>> _expectedCopies(
+List<Map<String, Object>> _expectedCopies(
   List<int> rootBytes,
   List<int> nestedBytes,
 ) => [
   for (final bytes in [rootBytes, nestedBytes])
-    {'bytes': base64Encode(bytes), 'afterMutation': base64Encode(bytes)},
+    {
+      'length': bytes.length,
+      'bytes': base64Encode(bytes),
+      'clone': base64Encode(bytes),
+      'afterMutation': base64Encode(bytes),
+    },
 ];
 
 Future<Object?> _readAssetCopies(Uri packageUri) async {
   await File.fromUri(packageUri.resolve('example/assets_probe.dart'))
       .writeAsString('''
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:embed/embed.dart';
 
 void main() {
-  final getters = <Uint8List Function()>[
-    () => Assets.file1Txt.bytes,
-    () => Assets.fold1File1Txt.bytes,
-  ];
-  final results = <Map<String, String>>[];
-  for (final getBytes in getters) {
-    final bytes = getBytes();
-    final original = base64Encode(bytes);
-    if (bytes.isNotEmpty) bytes[0] ^= 0xff;
+  final results = <Map<String, Object>>[];
+  for (final asset in [Assets.file1Txt, Assets.fold1File1Txt]) {
+    final bytes = asset.bytes;
+    if (bytes.isNotEmpty) {
+      try {
+        bytes[0] ^= 0xff;
+        throw StateError('Embedded bytes must be read-only');
+      } on UnsupportedError {
+        // 只读视图应拒绝写入。
+      }
+    }
+    final copy = asset.clone();
+    final original = base64Encode(copy);
+    if (copy.isNotEmpty) copy[0] ^= 0xff;
     results.add({
-      'bytes': original,
-      'afterMutation': base64Encode(getBytes()),
+      'length': asset.length,
+      'bytes': base64Encode(bytes),
+      'clone': original,
+      'afterMutation': base64Encode(asset.bytes),
     });
   }
   print(jsonEncode(results));

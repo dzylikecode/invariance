@@ -51,16 +51,12 @@ void main() {
     });
   });
 
-  group('reconcilePackage', () {
+  group('parseDeclarations & renderers', () {
     late Directory tempRoot;
 
     setUp(() {
       tempRoot = Directory.systemTemp.createTempSync('embed_assets_test_');
-      File(p.join(tempRoot.path, 'pubspec.yaml')).writeAsStringSync(
-        'name: demo_pkg\nenvironment:\n  sdk: ^3.13.0\n',
-      );
       Directory(p.join(tempRoot.path, 'assets')).createSync(recursive: true);
-      Directory(p.join(tempRoot.path, 'lib', 'src')).createSync(recursive: true);
       File(p.join(tempRoot.path, 'assets', 'model.onnx')).writeAsBytesSync([1, 2, 3]);
       File(p.join(tempRoot.path, 'assets', 'robot.xml')).writeAsStringSync('<mujoco/>');
     });
@@ -71,11 +67,11 @@ void main() {
       }
     });
 
-    test('generates header, per-asset C23 #embed units, and part file', () {
-      File(p.join(tempRoot.path, 'lib', 'src', 'assets.dart')).writeAsStringSync('''
+    test('renders single header, single C23 source, and unified part', () {
+      const source = '''
 import 'package:embed_assets/embed_assets.dart';
 
-part 'assets.g.dart';
+part 'embed.g.dart';
 
 abstract final class RawAssets {
   @EmbedAsset('assets/model.onnx')
@@ -84,50 +80,61 @@ abstract final class RawAssets {
   @EmbedAsset('assets/robot.xml', symbol: 'custom_robot_xml')
   static const robotXml = _\$robotXml;
 }
-''');
+''';
 
-      final first = reconcilePackage(packageRoot: tempRoot);
-      expect(first.declarations, hasLength(2));
-      expect(first.writtenFiles, [
-        'include/demo_pkg_assets.h',
-        'lib/src/assets.g.dart',
-        'src/embedded/custom_robot_xml.c',
-        'src/embedded/demo_pkg_assets_assets_model_onnx.c',
-      ]);
-
-      final cUnit = File(
-        p.join(tempRoot.path, 'src', 'embedded', 'demo_pkg_assets_assets_model_onnx.c'),
-      ).readAsStringSync();
-      expect(cUnit, contains('#embed "../../assets/model.onnx"'));
-
-      final check = reconcilePackage(packageRoot: tempRoot, checkOnly: true);
-      expect(check.hasDrift, isFalse);
-
-      final removed = cleanGeneratedFiles(tempRoot);
-      expect(removed, hasLength(4));
-      expect(
-        File(p.join(tempRoot.path, 'lib', 'src', 'assets.dart')).existsSync(),
-        isTrue,
+      final declarations = parseDeclarations(
+        source: source,
+        sourceFile: 'lib/embed.dart',
+        libraryName: 'demo_pkg_assets',
+        packageRoot: tempRoot,
       );
+      expect(declarations, hasLength(2));
+
+      final header = renderHeader(
+        libraryName: 'demo_pkg_assets',
+        declarations: declarations,
+      );
+      expect(header, contains('typedef struct EmbedAssetSlice'));
+      expect(header, contains('demo_pkg_assets_assets_model_onnx(void);'));
+      expect(header, contains('custom_robot_xml(void);'));
+
+      final cSource = renderCSource(
+        headerInclude: 'embed.h',
+        cSourcePath: 'src/embed.c',
+        declarations: declarations,
+      );
+      expect(cSource, contains('#include "embed.h"'));
+      expect(cSource, contains('#embed "../assets/model.onnx"'));
+      expect(cSource, contains('#embed "../assets/robot.xml"'));
+
+      final part = renderDartPart(
+        sourceFile: 'lib/embed.dart',
+        assetId: 'package:demo_pkg/embed.dart',
+        declarations: declarations,
+      );
+      expect(part, contains('const embedAssetsRecordUseMapping'));
+      expect(part, contains('const EmbeddedFile _\$model'));
     });
 
     test('rejects non-const declarations and duplicate symbols', () {
-      File(p.join(tempRoot.path, 'lib', 'src', 'assets.dart')).writeAsStringSync('''
-import 'package:embed_assets/embed_assets.dart';
-
+      expect(
+        () => parseDeclarations(
+          source: '''
 class Bad {
   @EmbedAsset('assets/model.onnx')
   final badField = 0;
 }
-''');
-      expect(
-        () => reconcilePackage(packageRoot: tempRoot),
+''',
+          sourceFile: 'lib/embed.dart',
+          libraryName: 'demo_pkg_assets',
+          packageRoot: tempRoot,
+        ),
         throwsA(isA<EmbedAssetsException>()),
       );
 
-      File(p.join(tempRoot.path, 'lib', 'src', 'assets.dart')).writeAsStringSync('''
-import 'package:embed_assets/embed_assets.dart';
-
+      expect(
+        () => parseDeclarations(
+          source: '''
 abstract final class Dup {
   @EmbedAsset('assets/model.onnx', symbol: 'same_sym')
   static const a = 0;
@@ -135,9 +142,11 @@ abstract final class Dup {
   @EmbedAsset('assets/robot.xml', symbol: 'same_sym')
   static const b = 0;
 }
-''');
-      expect(
-        () => reconcilePackage(packageRoot: tempRoot),
+''',
+          sourceFile: 'lib/embed.dart',
+          libraryName: 'demo_pkg_assets',
+          packageRoot: tempRoot,
+        ),
         throwsA(isA<EmbedAssetsException>()),
       );
     });

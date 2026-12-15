@@ -1,0 +1,11 @@
+builders:
+  embed_assets:
+    import: 'package:embed_assets/builder.dart'
+    builder_factories: ['embedAssetsBuilder']
+    build_extensions:
+      'lib/{{}}.dart':
+        - 'lib/{{}}.g.dart'
+        - 'include/{{}}.h'
+        - 'src/{{}}.c'
+    auto_apply: dependents
+    build_to: source

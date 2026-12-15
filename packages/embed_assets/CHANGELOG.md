@@ -1,3 +1,13 @@
+## 0.2.0
+
+- **breaking**: Replace the standalone `embed_assets` CLI with `build_runner`. Add `build_runner` to your dev dependencies, then run `dart run build_runner build` or `dart run build_runner watch`.
+- **breaking**: Generate one header and one C source per annotated Dart library. For `lib/assets.dart`, the builder writes `lib/assets.g.dart`, `include/assets.h`, and `src/assets.c`. Both hooks use `assetName: 'assets.dart'` to locate these files.
+
+---
+
+- **破坏性变更**：移除独立的 `embed_assets` 命令行工具。将 `build_runner` 加入开发依赖，使用 `dart run build_runner build` 生成文件，或用 `dart run build_runner watch` 监听改动。
+- **破坏性变更**：每个含注解的 Dart 库生成一份头文件和一份 C 源文件。例如，`lib/assets.dart` 对应 `lib/assets.g.dart`、`include/assets.h` 和 `src/assets.c`。两个 hook 都通过 `assetName: 'assets.dart'` 定位原生文件。
+
 ## 0.1.0
 
 - **feature**: add `@EmbedAsset` annotation and `EmbeddedFile` with zero-copy read-only `bytes` (`asUnmodifiableView`), `length`, and mutable `clone()`.

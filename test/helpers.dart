@@ -26,18 +26,37 @@ Future<void> inTestProject(
   try {
     // 保留仓库相对布局，复制源码和资源，排除旧产物及本地路径锁。
     final packageUri = root.resolve('example/$name/');
-    await _copy(repository.resolve('example/$name/'), packageUri);
-    final toolchain = root.resolve('packages/native_toolchain_xmake/');
-    for (final entry in ['pubspec.yaml', 'lib', 'xmake']) {
+    final example = repository.resolve('example/$name/');
+    final isEmbed = name == 'embed';
+    if (isEmbed) {
+      // 仅复制输入，确保生成器从零生成 Dart 分部文件、头文件和 C 源码。
+      for (final entry in [
+        'pubspec.yaml',
+        'assets',
+        'example',
+        'hook',
+        'lib/embed.dart',
+      ]) {
+        await _copy(example.resolve(entry), packageUri.resolve(entry));
+      }
+    } else {
+      await _copy(example, packageUri);
       await _copy(
-        repository.resolve('packages/native_toolchain_xmake/$entry'),
-        toolchain.resolve(entry),
+        repository.resolve('packages/d/dart_native/'),
+        root.resolve('packages/d/dart_native/'),
       );
     }
-    await _copy(
-      repository.resolve('packages/d/dart_native/'),
-      root.resolve('packages/d/dart_native/'),
-    );
+    final dependency = isEmbed ? 'embed_assets' : 'native_toolchain_xmake';
+    for (final entry in [
+      'pubspec.yaml',
+      'lib',
+      isEmbed ? 'build.yaml' : 'xmake',
+    ]) {
+      await _copy(
+        repository.resolve('packages/$dependency/$entry'),
+        root.resolve('packages/$dependency/$entry'),
+      );
+    }
     final lockfile = File.fromUri(repository.resolve('pubspec.lock'));
     if (await lockfile.exists()) {
       await lockfile.copy(root.resolve('pubspec.lock').toFilePath());
@@ -49,9 +68,27 @@ environment:
   sdk: ^3.13.0
 workspace:
   - example/$name
-  - packages/native_toolchain_xmake
+  - packages/$dependency
 ''');
     await _run(_dart, ['pub', 'get'], workingDirectory: root);
+    if (isEmbed) {
+      await _run(_dart, [
+        'run',
+        'build_runner',
+        'build',
+      ], workingDirectory: packageUri);
+      for (final path in [
+        'lib/embed.g.dart',
+        'include/embed.h',
+        'src/embed.c',
+      ]) {
+        expect(
+          File.fromUri(packageUri.resolve(path)).existsSync(),
+          isTrue,
+          reason: path,
+        );
+      }
+    }
     await action(packageUri);
   } finally {
     if (Platform.environment['KEEP_TEMPORARY_DIRECTORIES']?.isNotEmpty ??

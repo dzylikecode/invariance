@@ -5,7 +5,7 @@ import 'package:hooks/hooks.dart';
 import 'package:native_toolchain_c/native_toolchain_c.dart';
 import 'package:record_use/record_use.dart';
 
-/// Builds the C23 `#embed` units under `src/embedded/` for a package using
+/// Builds the generated C23 `#embed` source file (`src/<stem>.c`) using
 /// `native_toolchain_c` and registers build dependencies for incremental rebuilds.
 Future<void> buildEmbedAssets({
   required BuildInput input,
@@ -16,22 +16,25 @@ Future<void> buildEmbedAssets({
 }) async {
   if (!input.config.buildCodeAssets) return;
 
-  final sources = _relativeSources(input.packageRoot, 'src/embedded');
-  if (sources.isEmpty) return;
+  final stem = _stripDartExtension(assetName);
+  final cRel = 'src/$stem.c';
+  final hRel = 'include/$stem.h';
+  if (!File.fromUri(input.packageRoot.resolve(cRel)).existsSync()) return;
 
+  final includeDir = _dirname(hRel);
   final resolvedLibrary = libraryName ?? '${input.packageName}_assets';
   final library = CLibrary(
     name: resolvedLibrary,
     assetName: assetName,
-    sources: sources,
-    includes: const ['include'],
+    sources: [cRel],
+    includes: [includeDir],
     std: std,
   );
   await library.build(input: input, output: output);
 
   output.dependencies.addAll([
-    input.packageRoot.resolve('include/$resolvedLibrary.h'),
-    ..._filesIn(input.packageRoot.resolve('src/embedded/')),
+    input.packageRoot.resolve(hRel),
+    input.packageRoot.resolve(cRel),
     ..._filesIn(input.packageRoot.resolve('assets/')),
   ]);
 }
@@ -49,8 +52,10 @@ Future<void> linkEmbedAssets({
   final targetAssetId = 'package:${input.packageName}/$assetName';
   if (!input.assets.code.any((asset) => asset.id == targetAssetId)) return;
 
-  final sources = _relativeSources(input.packageRoot, 'src/embedded');
-  if (sources.isEmpty) return;
+  final stem = _stripDartExtension(assetName);
+  final cRel = 'src/$stem.c';
+  final hRel = 'include/$stem.h';
+  if (!File.fromUri(input.packageRoot.resolve(cRel)).existsSync()) return;
 
   final recorded = input.recordedUses?.calls.keys
       .whereType<Method>()
@@ -62,8 +67,8 @@ Future<void> linkEmbedAssets({
   final library = CLibrary(
     name: resolvedLibrary,
     assetName: assetName,
-    sources: sources,
-    includes: const ['include'],
+    sources: [cRel],
+    includes: [_dirname(hRel)],
     std: std,
   );
   await library.link(
@@ -75,26 +80,12 @@ Future<void> linkEmbedAssets({
   );
 }
 
-List<String> _relativeSources(Uri packageRoot, String subDir) {
-  final rootDir = Directory.fromUri(packageRoot);
-  final targetDir = Directory.fromUri(packageRoot.resolve('$subDir/'));
-  if (!targetDir.existsSync()) return const [];
-  final prefix = rootDir.path.endsWith(Platform.pathSeparator)
-      ? rootDir.path
-      : '${rootDir.path}${Platform.pathSeparator}';
-  final paths = targetDir
-      .listSync()
-      .whereType<File>()
-      .where((file) => file.path.endsWith('.c'))
-      .map((file) {
-        final raw = file.path.startsWith(prefix)
-            ? file.path.substring(prefix.length)
-            : file.path;
-        return raw.replaceAll('\\', '/');
-      })
-      .toList()
-    ..sort();
-  return paths;
+String _stripDartExtension(String path) =>
+    path.endsWith('.dart') ? path.substring(0, path.length - '.dart'.length) : path;
+
+String _dirname(String posixPath) {
+  final index = posixPath.lastIndexOf('/');
+  return index == -1 ? '.' : posixPath.substring(0, index);
 }
 
 Iterable<Uri> _filesIn(Uri directory) {
