@@ -233,11 +233,6 @@ ReconcileResult reconcilePackage({
       libraryName: resolvedLibrary,
       declarations: declarations,
     );
-    desired['lib/src/native/$resolvedLibrary.g.dart'] = renderFfiBindings(
-      declarations: declarations,
-    );
-    desired['lib/src/native/$resolvedLibrary.record_use_mapping.g.dart'] =
-        renderRecordUseMapping(declarations: declarations);
     for (final decl in declarations) {
       desired['src/embedded/${decl.symbol}.c'] = renderCUnit(
         libraryName: resolvedLibrary,
@@ -249,12 +244,16 @@ ReconcileResult reconcilePackage({
     for (final decl in declarations) {
       bySource.putIfAbsent(decl.sourceFile, () => []).add(decl);
     }
-    for (final entry in bySource.entries) {
-      final partRel = _partFilePath(entry.key);
+    final sortedSources = bySource.keys.toList()..sort();
+    final primarySource = sortedSources.first;
+    final assetId = 'package:$pkgName/${primarySource.substring('lib/'.length)}';
+    for (final sourceFile in sortedSources) {
+      final partRel = _partFilePath(sourceFile);
       desired[partRel] = renderDartPart(
-        sourceFile: entry.key,
-        declarations: entry.value,
-        nativePrefix: _detectNativePrefix(packageRoot, entry.key),
+        sourceFile: sourceFile,
+        assetId: assetId,
+        declarations: bySource[sourceFile]!,
+        allDeclarations: sourceFile == primarySource ? declarations : null,
       );
     }
   }
@@ -430,68 +429,42 @@ EmbedAssetSlice ${declaration.symbol}(void) {
 }
 
 
-final _nativeImportPattern = RegExp(
-  r'''import\s+['"][^'"]*\.g\.dart['"](?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?\s*;''',
-);
-
-String _detectNativePrefix(Directory packageRoot, String sourceFile) {
-  final file = File(p.joinAll([packageRoot.path, ...sourceFile.split('/')]));
-  if (!file.existsSync()) return '';
-  final match = _nativeImportPattern.firstMatch(file.readAsStringSync());
-  final alias = match?.group(1);
-  return alias == null ? '' : '$alias.';
-}
-
-
-String renderFfiBindings({required List<EmbedDeclaration> declarations}) {
-  final functions = [
-    for (final decl in declarations)
-      '''
-@meta.RecordUse()
-@ffi.Native<EmbedAssetSlice Function()>(isLeaf: true)
-external EmbedAssetSlice ${decl.symbol}();
-''',
-  ].join('\n');
-  return '''$generatedHeader
-// ignore_for_file: type=lint, unused_import, unused_element, deprecated_member_use_from_same_package
-import 'dart:ffi' as ffi;
-
-import 'package:meta/meta.dart' as meta;
-
-$functions
-final class EmbedAssetSlice extends ffi.Struct {
-  external ffi.Pointer<ffi.Uint8> data;
-
-  @ffi.Size()
-  external int size;
-}
-''';
-}
-
-String renderRecordUseMapping({required List<EmbedDeclaration> declarations}) {
-  final entries = [
-    for (final decl in declarations)
-      "  '${decl.symbol}': '${decl.symbol}',",
-  ].join('\n');
-  return '''$generatedHeader
-// ignore_for_file: type=lint
-
-/// Mapping from Dart function name to native symbol name.
-const recordUseMapping = {
-$entries
-};
-''';
-}
-
 String renderDartPart({
   required String sourceFile,
+  required String assetId,
   required List<EmbedDeclaration> declarations,
-  String nativePrefix = '',
+  List<EmbedDeclaration>? allDeclarations,
 }) {
   final partOfName = p.posix.basename(sourceFile);
+  final primarySection = allDeclarations == null
+      ? ''
+      : '''
+/// Mapping from Dart function name to native symbol name.
+const embedAssetsRecordUseMapping = <String, String>{
+${[
+          for (final decl in allDeclarations)
+            "  '${decl.symbol}': '${decl.symbol}',",
+        ].join('\n')}
+};
+
+final class EmbedAssetSlice extends Struct {
+  external Pointer<Uint8> data;
+
+  @Size()
+  external int size;
+}
+
+''';
   final entries = [
     for (final decl in declarations)
       '''
+@RecordUse()
+@Native<EmbedAssetSlice Function()>(
+  assetId: '$assetId',
+  isLeaf: true,
+)
+external EmbedAssetSlice ${decl.symbol}();
+
 const EmbeddedFile _\$${decl.memberName} = EmbeddedFile.fromLoader(
   path: '${decl.assetPath}',
   symbol: '${decl.symbol}',
@@ -499,15 +472,16 @@ const EmbeddedFile _\$${decl.memberName} = EmbeddedFile.fromLoader(
 );
 
 EmbedAssetRecord _load_${decl.symbol}() {
-  final slice = $nativePrefix${decl.symbol}();
+  final slice = ${decl.symbol}();
   return (data: slice.data, size: slice.size);
 }
 ''',
   ].join('\n');
   return '''$generatedHeader
+// ignore_for_file: type=lint
 part of '$partOfName';
 
-$entries''';
+$primarySection$entries''';
 }
 
 String _partFilePath(String sourceFile) {

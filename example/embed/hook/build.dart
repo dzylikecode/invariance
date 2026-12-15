@@ -7,6 +7,6 @@ void main(List<String> args) => build(
     input: input,
     output: output,
     libraryName: 'embed_assets',
-    assetName: 'src/native/embed_assets.g.dart',
+    assetName: 'embed.dart',
   ),
 );

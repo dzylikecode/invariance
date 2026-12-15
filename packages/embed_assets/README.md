@@ -46,7 +46,7 @@ void main(List<String> args) => build(
     input: input,
     output: output,
     libraryName: 'my_pkg_assets',
-    assetName: 'src/native/my_pkg_assets.g.dart',
+    assetName: 'assets.dart',
   ),
 );
 ```
@@ -55,7 +55,7 @@ void main(List<String> args) => build(
 // hook/link.dart
 import 'package:embed_assets/hooks.dart';
 import 'package:hooks/hooks.dart';
-import 'package:my_pkg/src/native/my_pkg_assets.record_use_mapping.g.dart';
+import 'package:my_pkg/assets.dart' show embedAssetsRecordUseMapping;
 
 void main(List<String> args) => link(
   args,
@@ -63,8 +63,8 @@ void main(List<String> args) => link(
     input: input,
     output: output,
     libraryName: 'my_pkg_assets',
-    assetName: 'src/native/my_pkg_assets.g.dart',
-    recordUseMapping: recordUseMapping,
+    assetName: 'assets.dart',
+    recordUseMapping: embedAssetsRecordUseMapping,
   ),
 );
 ```

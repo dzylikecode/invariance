@@ -1,7 +1,5 @@
 import 'package:embed_assets/embed_assets.dart';
 
-import 'src/native/embed_assets.g.dart';
-
 export 'package:embed_assets/embed_assets.dart' show EmbeddedFile;
 
 part 'embed.g.dart';

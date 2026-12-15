@@ -1,4 +1,4 @@
-import 'package:embed/src/native/embed_assets.record_use_mapping.g.dart';
+import 'package:embed/embed.dart' show embedAssetsRecordUseMapping;
 import 'package:embed_assets/hooks.dart';
 import 'package:hooks/hooks.dart';
 
@@ -8,7 +8,7 @@ void main(List<String> args) => link(
     input: input,
     output: output,
     libraryName: 'embed_assets',
-    assetName: 'src/native/embed_assets.g.dart',
-    recordUseMapping: recordUseMapping,
+    assetName: 'embed.dart',
+    recordUseMapping: embedAssetsRecordUseMapping,
   ),
 );

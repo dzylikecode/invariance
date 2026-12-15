@@ -91,8 +91,6 @@ abstract final class RawAssets {
       expect(first.writtenFiles, [
         'include/demo_pkg_assets.h',
         'lib/src/assets.g.dart',
-        'lib/src/native/demo_pkg_assets.g.dart',
-        'lib/src/native/demo_pkg_assets.record_use_mapping.g.dart',
         'src/embedded/custom_robot_xml.c',
         'src/embedded/demo_pkg_assets_assets_model_onnx.c',
       ]);
@@ -106,7 +104,7 @@ abstract final class RawAssets {
       expect(check.hasDrift, isFalse);
 
       final removed = cleanGeneratedFiles(tempRoot);
-      expect(removed, hasLength(6));
+      expect(removed, hasLength(4));
       expect(
         File(p.join(tempRoot.path, 'lib', 'src', 'assets.dart')).existsSync(),
         isTrue,
