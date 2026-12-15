@@ -32,6 +32,7 @@ Future<void> inTestProject(
       // 仅复制输入，确保生成器从零生成 Dart 分部文件、头文件和 C 源码。
       for (final entry in [
         'pubspec.yaml',
+        'build.yaml',
         'assets',
         'example',
         'hook',
@@ -79,8 +80,8 @@ workspace:
       ], workingDirectory: packageUri);
       for (final path in [
         'lib/embed.g.dart',
-        'include/embed.h',
-        'src/embed.c',
+        'native/include/embed.h',
+        'native/src/embed.c',
       ]) {
         expect(
           File.fromUri(packageUri.resolve(path)).existsSync(),

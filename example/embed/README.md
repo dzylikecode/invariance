@@ -34,6 +34,29 @@ abstract final class Assets {
 
 `Assets.file1Txt.bytes` 返回原生数据的零拷贝只读视图。需要修改内容时，使用 `Assets.file1Txt.clone()` 获取独立的可写副本。`Assets.fold1File1Txt` 对应一个空文件，长度为零。
 
+## 配置输出目录
+
+本例在 [`build.yaml`](build.yaml) 中将头文件和 C 源文件从默认的 `include/` 和 `src/` 移到 `native/` 下。
+
+```yaml
+targets:
+  $default:
+    builders:
+      embed_assets:
+        options:
+          output_header_dir: native/include
+          output_source_dir: native/src
+```
+
+两个 hook 不读取 `build.yaml`。本例在 [`hook/paths.dart`](hook/paths.dart) 中定义了两份列表，分别传给 `buildEmbedAssets` 和 `linkEmbedAssets` 的同名参数。
+
+```dart
+const sources = ['native/src/embed.c'];
+const includes = ['native/include'];
+```
+
+`sources` 可以加入其他要编译的 C 文件，`includes` 可以列出多个头文件搜索目录。修改输出目录时，请同步更新 `build.yaml` 和 `hook/paths.dart`，再运行 `dart run build_runner build`。输出目录使用相对于包根目录的 POSIX 路径，不能包含 `..` 路径段。
+
 ## 修改资源
 
 修改 `lib/embed.dart` 中的注解后，重新运行 `dart run build_runner build`。开发时也可以用 `dart run build_runner watch` 监听声明变更。生成器会同步更新以下三个文件。
@@ -41,8 +64,8 @@ abstract final class Assets {
 | 生成文件 | 用途 |
 | --- | --- |
 | `lib/embed.g.dart` | Dart 常量、FFI 绑定和符号映射 |
-| `include/embed.h` | 结构体和函数声明 |
-| `src/embed.c` | 两个资源的 `#embed` 定义 |
+| `native/include/embed.h` | 结构体和函数声明 |
+| `native/src/embed.c` | 两个资源的 `#embed` 定义 |
 
 只替换已有资源的内容时，路径不变，直接重新运行程序或构建应用即可。[`hook/build.dart`](hook/build.dart) 通过 `native_toolchain_c` 编译 C 源码，并追踪资源变化。
 

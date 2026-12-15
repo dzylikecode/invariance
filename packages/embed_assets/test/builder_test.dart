@@ -1,0 +1,83 @@
+import 'package:build/build.dart';
+import 'package:embed_assets/builder.dart';
+import 'package:embed_assets/src/generator.dart';
+import 'package:test/test.dart';
+
+void main() {
+  List<String> outputs(Map<String, dynamic> config) {
+    final builder = embedAssetsBuilder(BuilderOptions(config));
+    final input = AssetId('demo', 'lib/models/assets.dart');
+    return expectedOutputs(builder, input).map((id) => id.path).toList();
+  }
+
+  group('Native output directories', () {
+    test('keeps existing defaults and the path below lib', () {
+      expect(outputs({}), [
+        'lib/models/assets.g.dart',
+        'include/models/assets.h',
+        'src/models/assets.c',
+      ]);
+    });
+
+    test('allows either directory to be set independently', () {
+      expect(outputs({'output_header_dir': 'native/headers/'}), [
+        'lib/models/assets.g.dart',
+        'native/headers/models/assets.h',
+        'src/models/assets.c',
+      ]);
+      expect(outputs({'output_source_dir': './c/generated'}), [
+        'lib/models/assets.g.dart',
+        'include/models/assets.h',
+        'c/generated/models/assets.c',
+      ]);
+    });
+
+    test('computes #embed from the actual C source directory', () {
+      final paths = outputs({
+        'output_header_dir': 'native/include',
+        'output_source_dir': 'native/src',
+      });
+      expect(paths, [
+        'lib/models/assets.g.dart',
+        'native/include/models/assets.h',
+        'native/src/models/assets.c',
+      ]);
+      final source = renderCSource(
+        headerInclude: 'assets.h',
+        cSourcePath: paths.last,
+        declarations: const [
+          EmbedDeclaration(
+            sourceFile: 'lib/models/assets.dart',
+            memberName: 'model',
+            assetPath: 'assets/model.bin',
+            symbol: 'demo_model',
+          ),
+        ],
+      );
+      expect(source, contains('#embed "../../../assets/model.bin"'));
+    });
+
+    test('rejects invalid directories before creating any outputs', () {
+      for (final option in ['output_header_dir', 'output_source_dir']) {
+        for (final invalid in [
+          null,
+          42,
+          '',
+          '  ',
+          '/tmp',
+          '../out',
+          'a/../b',
+          'C:/files',
+          r'c\src',
+          'out/{{}}',
+        ]) {
+          expect(
+            () => outputs({option: invalid}),
+            throwsA(isA<ArgumentError>().having((e) => e.name, 'name', option)),
+            reason: '$option = $invalid',
+          );
+        }
+      }
+    });
+  });
+}

@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      embed_assets:
+        options:
+          output_header_dir: native/include
+          output_source_dir: native/src

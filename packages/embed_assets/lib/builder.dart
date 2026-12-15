@@ -7,15 +7,25 @@ import 'package:path/path.dart' as p;
 import 'src/generator.dart';
 
 /// Creates the `build_runner` builder for `@EmbedAsset` declarations.
-Builder embedAssetsBuilder(BuilderOptions options) => const _EmbedAssetsBuilder();
+///
+/// Set `output_header_dir` and `output_source_dir` to override the package-relative
+/// native output directories. The Dart part always stays beside its source.
+Builder embedAssetsBuilder(BuilderOptions options) {
+  final config = options.config;
+  return _EmbedAssetsBuilder(
+    _directory(config, 'output_header_dir', 'include'),
+    _directory(config, 'output_source_dir', 'src'),
+  );
+}
 
-final class const _EmbedAssetsBuilder() implements Builder {
+final class _EmbedAssetsBuilder(final String headerDir, final String sourceDir)
+    implements Builder {
   @override
-  Map<String, List<String>> get buildExtensions => const {
+  Map<String, List<String>> get buildExtensions => {
     'lib/{{}}.dart': [
       'lib/{{}}.g.dart',
-      'include/{{}}.h',
-      'src/{{}}.c',
+      p.posix.join(headerDir, '{{}}.h'),
+      p.posix.join(sourceDir, '{{}}.c'),
     ],
   };
 
@@ -29,10 +39,6 @@ final class const _EmbedAssetsBuilder() implements Builder {
     final source = await buildStep.readAsString(inputId);
     if (!source.contains('@EmbedAsset')) return;
 
-    final subpath = inputId.path.substring(
-      'lib/'.length,
-      inputId.path.length - '.dart'.length,
-    );
     final libraryName = '${inputId.package}_assets';
     final packageRoot = Directory.current;
 
@@ -44,10 +50,11 @@ final class const _EmbedAssetsBuilder() implements Builder {
     );
     if (declarations.isEmpty) return;
 
-    final partId = AssetId(inputId.package, 'lib/$subpath.g.dart');
-    final headerId = AssetId(inputId.package, 'include/$subpath.h');
-    final cSourceId = AssetId(inputId.package, 'src/$subpath.c');
-    final assetId = 'package:${inputId.package}/$subpath.dart';
+    final [partId, headerId, cSourceId] = expectedOutputs(
+      this,
+      inputId,
+    ).toList();
+    final assetId = inputId.uri.toString();
 
     await buildStep.writeAsString(
       partId,
@@ -59,10 +66,7 @@ final class const _EmbedAssetsBuilder() implements Builder {
     );
     await buildStep.writeAsString(
       headerId,
-      renderHeader(
-        libraryName: libraryName,
-        declarations: declarations,
-      ),
+      renderHeader(libraryName: libraryName, declarations: declarations),
     );
     await buildStep.writeAsString(
       cSourceId,
@@ -73,4 +77,22 @@ final class const _EmbedAssetsBuilder() implements Builder {
       ),
     );
   }
+}
+
+String _directory(Map<String, dynamic> config, String option, String fallback) {
+  if (!config.containsKey(option)) return fallback;
+  final value = config[option];
+  if (value is! String ||
+      value.trim().isEmpty ||
+      p.posix.isAbsolute(value) ||
+      value.split('/').contains('..') ||
+      RegExp(r'[\\:{}\x00-\x1f]').hasMatch(value)) {
+    throw ArgumentError.value(
+      value,
+      option,
+      'Expected a package-relative directory using "/" without ".." segments.',
+    );
+  }
+  final normalized = p.posix.normalize(value);
+  return normalized == '.' ? '' : normalized;
 }

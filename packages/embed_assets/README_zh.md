@@ -7,7 +7,7 @@
 ## 特性
 
 - **单注解声明**：使用 `@EmbedAsset` 标注 `const` 顶层变量或 `static const` 字段，写法类似 `freezed`。
-- **`build_runner` 一对三生成**：每个包含 `@EmbedAsset` 的 `lib/<name>.dart` 固定产出 `lib/<name>.g.dart`、`include/<name>.h` 和 `src/<name>.c`，无需额外 CLI、`ffigen` 或 `libclang`。
+- **`build_runner` 一对三生成**：每个包含 `@EmbedAsset` 的 `lib/<name>.dart` 默认产出 `lib/<name>.g.dart`、`include/<name>.h` 和 `src/<name>.c`，无需额外 CLI、`ffigen` 或 `libclang`。
 - **默认零拷贝**：`EmbeddedFile.bytes` 返回由原生库只读数据段直接支撑的不可变视图；需要可写缓冲区时显式调用 `clone()`。
 - **配合 `native_toolchain_c` 自动裁剪**：内置 `buildEmbedAssets` 和 `linkEmbedAssets` hook 辅助函数，在 `dart build` 时自动裁剪未引用的资产符号。
 
@@ -68,7 +68,7 @@ dart run build_runner build
 dart run build_runner watch
 ```
 
-`lib/assets.dart` 对应的生成产物布局：
+`lib/assets.dart` 默认生成以下文件。
 
 ```text
 <package_root>/
@@ -112,6 +112,31 @@ void main(List<String> args) => link(
 ```
 
 `assetName` 填写 Dart 库相对于 `lib/` 的路径。两个 hook 的 `libraryName` 默认都是 `<packageName>_assets`。如果多个库都声明了资源，请为每个库分别调用两个辅助函数，为不同库指定不同的 `libraryName`，并在链接时传入各自的 `embedAssetsRecordUseMapping`。
+
+### 4. 自定义原生文件输出目录（可选）
+
+在使用 `embed_assets` 的包根目录下编辑 `build.yaml`。头文件目录默认为 `include`，C 源文件目录默认为 `src`，两者可以单独设置。路径相对于包根目录，使用 POSIX 分隔符 `/`，不能包含 `..` 路径段。
+
+```yaml
+targets:
+  $default:
+    builders:
+      embed_assets:
+        options:
+          output_header_dir: native/include
+          output_source_dir: native/src
+```
+
+两个 hook 不读取 `build.yaml`。它们根据 `assetName` 推导默认的 C 文件和头文件搜索目录。例如，`assets.dart` 对应 `src/assets.c` 和 `include`，`models/assets.dart` 对应 `src/models/assets.c` 和 `include/models`。要使用上面的自定义目录，请在调用 `buildEmbedAssets` 和 `linkEmbedAssets` 时都加上以下参数。
+
+```dart
+sources: const ['native/src/assets.c'],
+includes: const ['native/include'],
+```
+
+两个辅助函数将这两个可选的 `List<String>` 参数传给 `CLibrary`。每个列表都会替换对应的默认值。`sources` 包含生成的 C 文件和需要一同编译的其他 C 文件，`includes` 列出头文件所在的目录。所有路径都相对于包根目录。[示例](../../example/embed/hook/paths.dart) 中的两个 hook 共用这两份列表。
+
+修改目录后，重新运行 `dart run build_runner build`。生成器保留 `lib/` 下的子目录结构。例如，`lib/models/assets.dart` 对应的参数是 `sources: const ['native/src/models/assets.c']` 和 `includes: const ['native/include/models']`，后者指向 `assets.h` 所在的目录。Dart 分部文件仍位于 `lib/models/assets.g.dart`。
 
 ## 示例
 

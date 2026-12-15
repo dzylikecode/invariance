@@ -3,14 +3,14 @@
 
 EmbedAssetSlice embed_assets_assets_file1_txt(void) {
     static const uint8_t data[] = {
-#embed "../assets/file1.txt"
+#embed "../../assets/file1.txt"
     };
     return (EmbedAssetSlice){.data = data, .size = sizeof(data)};
 }
 
 EmbedAssetSlice embed_assets_assets_fold1_file1_txt(void) {
     static const uint8_t data[] = {
-#embed "../assets/fold1/file1.txt"
+#embed "../../assets/fold1/file1.txt"
     };
     return (EmbedAssetSlice){.data = data, .size = sizeof(data)};
 }
