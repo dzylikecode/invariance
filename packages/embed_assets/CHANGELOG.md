@@ -1,3 +1,11 @@
+## 0.2.1
+
+- **fix**: On Linux and Android, the linker can now discard unused asset functions and their embedded bytes even when several assets share one C source file.
+
+---
+
+- **修复**：在 Linux 和 Android 上，即使多个资源共用一个 C 源文件，链接器也能裁剪未使用的资源函数及其嵌入数据。
+
 ## 0.2.0
 
 - **breaking**: Replace the standalone `embed_assets` CLI with `build_runner`. Add `build_runner` to your dev dependencies, then run `dart run build_runner build` or `dart run build_runner watch`.

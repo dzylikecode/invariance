@@ -1,6 +1,5 @@
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:embed_assets/embed_assets.dart';
 import 'package:embed_assets/src/generator.dart';

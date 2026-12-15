@@ -22,11 +22,20 @@ Future<void> buildEmbedAssets({
 }) async {
   if (!input.config.buildCodeAssets) return;
 
+  // ELF linkers collect whole sections. Keep each loader and its embedded
+  // bytes independently removable even when they share a C source file.
+  final target = input.config.code.targetOS;
+  final splitSections =
+      input.config.linkingEnabled &&
+      (target == OS.linux || target == OS.android);
   final library = CLibrary(
     name: libraryName ?? '${input.packageName}_assets',
     assetName: assetName,
     sources: sources ?? ['src/${p.posix.setExtension(assetName, '.c')}'],
     includes: includes,
+    flags: splitSections
+        ? const ['-ffunction-sections', '-fdata-sections']
+        : const [],
     std: std,
   );
   await library.build(input: input, output: output);
