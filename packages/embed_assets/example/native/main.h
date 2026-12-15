@@ -30,4 +30,4 @@ typedef struct EmbedAssetSlice {
 } EmbedAssetSlice;
 #endif
 
-EMBED_ASSETS_API EmbedAssetSlice example_assets_assets_hello_txt(void);
+EMBED_ASSETS_API EmbedAssetSlice example_assets_hello_txt(void);

@@ -4,8 +4,8 @@ part of 'embed.dart';
 
 /// Mapping from Dart function name to native symbol name.
 const embedAssetsRecordUseMapping = <String, String>{
-  'embed_assets_assets_file1_txt': 'embed_assets_assets_file1_txt',
-  'embed_assets_assets_fold1_file1_txt': 'embed_assets_assets_fold1_file1_txt',
+  'embed_assets_file1_txt': 'embed_assets_file1_txt',
+  'embed_assets_fold1_file1_txt': 'embed_assets_fold1_file1_txt',
 };
 
 final class EmbedAssetSlice extends Struct {
@@ -20,16 +20,16 @@ final class EmbedAssetSlice extends Struct {
   assetId: 'package:embed/embed.dart',
   isLeaf: true,
 )
-external EmbedAssetSlice embed_assets_assets_file1_txt();
+external EmbedAssetSlice embed_assets_file1_txt();
 
 const EmbeddedFile _$file1Txt = EmbeddedFile.fromLoader(
   path: 'assets/file1.txt',
-  symbol: 'embed_assets_assets_file1_txt',
-  loader: _load_embed_assets_assets_file1_txt,
+  symbol: 'embed_assets_file1_txt',
+  loader: _load_embed_assets_file1_txt,
 );
 
-EmbedAssetRecord _load_embed_assets_assets_file1_txt() {
-  final slice = embed_assets_assets_file1_txt();
+EmbedAssetRecord _load_embed_assets_file1_txt() {
+  final slice = embed_assets_file1_txt();
   return (data: slice.data, size: slice.size);
 }
 
@@ -38,15 +38,15 @@ EmbedAssetRecord _load_embed_assets_assets_file1_txt() {
   assetId: 'package:embed/embed.dart',
   isLeaf: true,
 )
-external EmbedAssetSlice embed_assets_assets_fold1_file1_txt();
+external EmbedAssetSlice embed_assets_fold1_file1_txt();
 
 const EmbeddedFile _$fold1File1Txt = EmbeddedFile.fromLoader(
   path: 'assets/fold1/file1.txt',
-  symbol: 'embed_assets_assets_fold1_file1_txt',
-  loader: _load_embed_assets_assets_fold1_file1_txt,
+  symbol: 'embed_assets_fold1_file1_txt',
+  loader: _load_embed_assets_fold1_file1_txt,
 );
 
-EmbedAssetRecord _load_embed_assets_assets_fold1_file1_txt() {
-  final slice = embed_assets_assets_fold1_file1_txt();
+EmbedAssetRecord _load_embed_assets_fold1_file1_txt() {
+  final slice = embed_assets_fold1_file1_txt();
   return (data: slice.data, size: slice.size);
 }

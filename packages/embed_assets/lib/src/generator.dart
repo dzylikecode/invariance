@@ -59,13 +59,13 @@ String normalizePathToSymbolPart(String posixPath) {
   return RegExp(r'^[0-9]').hasMatch(snake) ? 'asset_$snake' : snake;
 }
 
-/// Derives the default C symbol name for [assetPath] inside [libraryName].
+/// Derives a C symbol from [packageName] and the full package-relative [assetPath].
 String deriveSymbolName({
-  required String libraryName,
+  required String packageName,
   required String assetPath,
 }) {
   final part = normalizePathToSymbolPart(assetPath);
-  return '${libraryName}_$part';
+  return '${packageName}_$part';
 }
 
 /// Validates and normalizes a declared package-relative POSIX asset path.
@@ -108,7 +108,7 @@ String validateAssetPath(
 List<EmbedDeclaration> parseDeclarations({
   required String source,
   required String sourceFile,
-  required String libraryName,
+  required String packageName,
   Directory? packageRoot,
 }) {
   final stripped = _stripLineComments(source);
@@ -149,7 +149,7 @@ List<EmbedDeclaration> parseDeclarations({
             symbolMatch.group(3)!,
             isRaw: symbolMatch.group(1) == 'r',
           )
-        : deriveSymbolName(libraryName: libraryName, assetPath: assetPath);
+        : deriveSymbolName(packageName: packageName, assetPath: assetPath);
 
     if (!_cIdentifierPattern.hasMatch(symbol)) {
       throw EmbedAssetsException(

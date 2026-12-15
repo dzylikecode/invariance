@@ -46,7 +46,7 @@ final class _EmbedAssetsBuilder(final String headerDir, final String sourceDir)
     final declarations = parseDeclarations(
       source: source,
       sourceFile: inputId.path,
-      libraryName: libraryName,
+      packageName: inputId.package,
       packageRoot: packageRoot,
     );
     if (declarations.isEmpty) return;

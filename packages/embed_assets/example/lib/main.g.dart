@@ -4,7 +4,7 @@ part of 'main.dart';
 
 /// Mapping from Dart function name to native symbol name.
 const embedAssetsRecordUseMapping = <String, String>{
-  'example_assets_assets_hello_txt': 'example_assets_assets_hello_txt',
+  'example_assets_hello_txt': 'example_assets_hello_txt',
 };
 
 final class EmbedAssetSlice extends Struct {
@@ -19,15 +19,15 @@ final class EmbedAssetSlice extends Struct {
   assetId: 'package:example/main.dart',
   isLeaf: true,
 )
-external EmbedAssetSlice example_assets_assets_hello_txt();
+external EmbedAssetSlice example_assets_hello_txt();
 
 const EmbeddedFile _$file1Txt = EmbeddedFile.fromLoader(
   path: 'assets/hello.txt',
-  symbol: 'example_assets_assets_hello_txt',
-  loader: _load_example_assets_assets_hello_txt,
+  symbol: 'example_assets_hello_txt',
+  loader: _load_example_assets_hello_txt,
 );
 
-EmbedAssetRecord _load_example_assets_assets_hello_txt() {
-  final slice = example_assets_assets_hello_txt();
+EmbedAssetRecord _load_example_assets_hello_txt() {
+  final slice = example_assets_hello_txt();
   return (data: slice.data, size: slice.size);
 }

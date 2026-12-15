@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 
 import '../helpers.dart';
 
-const _rootSymbol = 'embed_assets_assets_file1_txt';
-const _nestedSymbol = 'embed_assets_assets_fold1_file1_txt';
+const _rootSymbol = 'embed_assets_file1_txt';
+const _nestedSymbol = 'embed_assets_fold1_file1_txt';
 
 void main() {
   // 不使用原生 API 时，bundle 不携带本例动态库，程序仍可正常运行。

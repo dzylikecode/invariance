@@ -1,3 +1,11 @@
+## Unreleased
+
+- **change** — Default C symbols now use `<package>_<normalized_path>`. For example, `example_assets_assets_hello_txt` becomes `example_assets_hello_txt`. Explicit `symbol` values and library names stay the same.
+
+---
+
+- **变更** — 默认 C 函数名由包名和规范化后的资源路径直接拼接，去掉中间额外的 `_assets`。例如，`example_assets_assets_hello_txt` 变为 `example_assets_hello_txt`。显式指定的 `symbol` 和动态库名保持不变。
+
 ## 0.3.0
 
 - **breaking** — Generated headers and C source files now mirror the `lib/` directory structure under `native/` by default. For example, `lib/src/assets.dart` generates `native/src/assets.h` and `native/src/assets.c`.

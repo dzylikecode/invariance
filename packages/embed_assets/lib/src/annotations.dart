@@ -9,6 +9,7 @@ final class const EmbedAsset(
 
   /// Optional native C symbol override.
   ///
-  /// When omitted, the generator derives `<library>_<normalized_path>`.
+  /// Defaults to `<package>_<normalized_path>`, including the file extension.
+  /// In package `example`, `assets/hello.txt` becomes `example_assets_hello_txt`.
   final String? symbol,
 });

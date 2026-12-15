@@ -39,6 +39,8 @@ dart pub add embed_assets hooks dev:build_runner
     const file1Txt = _$file1Txt;
     ```
 
+    默认 C 函数名由包名和转为蛇形命名的完整资源路径组成。例如，`example` 包中的 `assets/hello.txt` 对应 `example_assets_hello_txt`。也可以用 `@EmbedAsset('assets/hello.txt', symbol: 'my_hello')` 指定函数名。
+
 2. 生成代码
 
     ```bash

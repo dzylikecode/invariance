@@ -50,6 +50,19 @@ void main() {
     });
   });
 
+  test('default symbols combine the package and the full asset path', () {
+    for (final (path, symbol) in [
+      ('assets/hello.txt', 'example_assets_hello_txt'),
+      ('models/robotArm.onnx', 'example_models_robot_arm_onnx'),
+      ('hello.txt', 'example_hello_txt'),
+    ]) {
+      expect(
+        deriveSymbolName(packageName: 'example', assetPath: path),
+        symbol,
+      );
+    }
+  });
+
   group('parseDeclarations & renderers', () {
     late Directory tempRoot;
 
@@ -84,17 +97,20 @@ abstract final class RawAssets {
       final declarations = parseDeclarations(
         source: source,
         sourceFile: 'lib/embed.dart',
-        libraryName: 'demo_pkg_assets',
+        packageName: 'demo_pkg',
         packageRoot: tempRoot,
       );
-      expect(declarations, hasLength(2));
+      expect(declarations.map((declaration) => declaration.symbol), [
+        'demo_pkg_assets_model_onnx',
+        'custom_robot_xml',
+      ]);
 
       final header = renderHeader(
         libraryName: 'demo_pkg_assets',
         declarations: declarations,
       );
       expect(header, contains('typedef struct EmbedAssetSlice'));
-      expect(header, contains('demo_pkg_assets_assets_model_onnx(void);'));
+      expect(header, contains('demo_pkg_assets_model_onnx(void);'));
       expect(header, contains('custom_robot_xml(void);'));
 
       final cSource = renderCSource(
@@ -125,7 +141,7 @@ class Bad {
 }
 ''',
           sourceFile: 'lib/embed.dart',
-          libraryName: 'demo_pkg_assets',
+          packageName: 'demo_pkg',
           packageRoot: tempRoot,
         ),
         throwsA(isA<EmbedAssetsException>()),
@@ -143,7 +159,7 @@ abstract final class Dup {
 }
 ''',
           sourceFile: 'lib/embed.dart',
-          libraryName: 'demo_pkg_assets',
+          packageName: 'demo_pkg',
           packageRoot: tempRoot,
         ),
         throwsA(isA<EmbedAssetsException>()),

@@ -30,5 +30,5 @@ typedef struct EmbedAssetSlice {
 } EmbedAssetSlice;
 #endif
 
-EMBED_ASSETS_API EmbedAssetSlice embed_assets_assets_file1_txt(void);
-EMBED_ASSETS_API EmbedAssetSlice embed_assets_assets_fold1_file1_txt(void);
+EMBED_ASSETS_API EmbedAssetSlice embed_assets_file1_txt(void);
+EMBED_ASSETS_API EmbedAssetSlice embed_assets_fold1_file1_txt(void);

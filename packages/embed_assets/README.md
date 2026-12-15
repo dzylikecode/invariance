@@ -39,6 +39,8 @@ dart pub add embed_assets hooks dev:build_runner
     const file1Txt = _$file1Txt;
     ```
 
+    The default C symbol combines the package name and the full asset path in snake_case. In the `example` package, `assets/hello.txt` becomes `example_assets_hello_txt`. To choose a different name, use `@EmbedAsset('assets/hello.txt', symbol: 'my_hello')`.
+
 2. Generate the bindings
 
     ```bash
