@@ -6,8 +6,6 @@
 
 /// Mapping from Dart function name to native symbol name.
 const recordUseMapping = {
-  'asset_file1_txt_data': 'asset_file1_txt_data',
-  'asset_file1_txt_size': 'asset_file1_txt_size',
-  'asset_fold1_file1_txt_data': 'asset_fold1_file1_txt_data',
-  'asset_fold1_file1_txt_size': 'asset_fold1_file1_txt_size',
+  'embed_assets_assets_file1_txt': 'embed_assets_assets_file1_txt',
+  'embed_assets_assets_fold1_file1_txt': 'embed_assets_assets_fold1_file1_txt',
 };

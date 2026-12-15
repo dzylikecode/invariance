@@ -267,6 +267,7 @@ ReconcileResult reconcilePackage({
       desired[partRel] = renderDartPart(
         sourceFile: entry.key,
         declarations: entry.value,
+        nativePrefix: _detectNativePrefix(packageRoot, entry.key),
       );
     }
   }
@@ -408,14 +409,17 @@ String renderHeader({
     ..writeln('#endif')
     ..writeln('#define EMBED_ASSETS_API ${upper}_EXTERN_C ${upper}_EXPORT')
     ..writeln()
-    ..writeln('typedef struct {')
+    ..writeln('#ifndef EMBED_ASSET_SLICE_DEFINED')
+    ..writeln('#  define EMBED_ASSET_SLICE_DEFINED')
+    ..writeln('typedef struct EmbedAssetSlice {')
     ..writeln('    const uint8_t *data;')
     ..writeln('    size_t size;')
-    ..writeln('} AssetSlice;')
+    ..writeln('} EmbedAssetSlice;')
+    ..writeln('#endif')
     ..writeln();
 
   for (final decl in declarations) {
-    buffer.writeln('EMBED_ASSETS_API AssetSlice ${decl.symbol}(void);');
+    buffer.writeln('EMBED_ASSETS_API EmbedAssetSlice ${decl.symbol}(void);');
   }
   return buffer.toString();
 }
@@ -429,18 +433,32 @@ String renderCUnit({
   return '''$generatedHeader
 #include "$libraryName.h"
 
-AssetSlice ${declaration.symbol}(void) {
+EmbedAssetSlice ${declaration.symbol}(void) {
     static const uint8_t data[] = {
 #embed "$embedRelative"
     };
-    return (AssetSlice){.data = data, .size = sizeof(data)};
+    return (EmbedAssetSlice){.data = data, .size = sizeof(data)};
 }
 ''';
+}
+
+
+final _nativeImportPattern = RegExp(
+  r'''import\s+['"][^'"]*\.g\.dart['"](?:\s+as\s+([A-Za-z_][A-Za-z0-9_]*))?\s*;''',
+);
+
+String _detectNativePrefix(Directory packageRoot, String sourceFile) {
+  final file = File(p.joinAll([packageRoot.path, ...sourceFile.split('/')]));
+  if (!file.existsSync()) return '';
+  final match = _nativeImportPattern.firstMatch(file.readAsStringSync());
+  final alias = match?.group(1);
+  return alias == null ? '' : '$alias.';
 }
 
 String renderDartPart({
   required String sourceFile,
   required List<EmbedDeclaration> declarations,
+  String nativePrefix = '',
 }) {
   final partOfName = p.posix.basename(sourceFile);
   final buffer = StringBuffer()
@@ -458,8 +476,8 @@ String renderDartPart({
       ..writeln('  loader: $loaderFn,')
       ..writeln(');')
       ..writeln()
-      ..writeln('EmbeddedSlice $loaderFn() {')
-      ..writeln('  final slice = _native.${decl.symbol}();')
+      ..writeln('EmbedAssetRecord $loaderFn() {')
+      ..writeln('  final slice = $nativePrefix${decl.symbol}();')
       ..writeln('  return (data: slice.data, size: slice.size);')
       ..writeln('}')
       ..writeln();

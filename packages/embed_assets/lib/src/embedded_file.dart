@@ -3,8 +3,11 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
-/// Pointer and byte length returned by a generated native asset loader.
-typedef EmbeddedSlice = ({Pointer<Uint8> data, int size});
+/// Structural pointer/size record returned by generated Dart loader wrappers.
+///
+/// Kept distinct from the C/FFI `EmbedAssetSlice` struct so users can import
+/// generated FFI bindings without a mandatory import prefix.
+typedef EmbedAssetRecord = ({Pointer<Uint8> data, int size});
 
 final _emptyReadOnlyView = Uint8List(0).asUnmodifiableView();
 
@@ -15,7 +18,7 @@ final class EmbeddedFile {
   const EmbeddedFile.fromLoader({
     required this.path,
     required this.symbol,
-    required EmbeddedSlice Function() loader,
+    required EmbedAssetRecord Function() loader,
   }) : _loader = loader;
 
   /// Package-relative POSIX path declared in `@EmbedAsset`.
@@ -24,7 +27,7 @@ final class EmbeddedFile {
   /// Resolved native C symbol name.
   final String symbol;
 
-  final EmbeddedSlice Function() _loader;
+  final EmbedAssetRecord Function() _loader;
 
   /// File length in bytes without allocating a typed-data view.
   int get length => _loader().size;

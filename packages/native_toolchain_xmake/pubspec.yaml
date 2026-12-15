@@ -3,6 +3,12 @@ description: A library to invoke and build Xmake projects for Dart Native Assets
 version: 0.2.4
 repository: https://github.com/dzylikecode/invariance/tree/main/packages/native_toolchain_xmake
 
+topics: 
+  - dart
+  - native
+  - ffi
+  - xmake
+
 environment:
   sdk: ^3.13.0
 

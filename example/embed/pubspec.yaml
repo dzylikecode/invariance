@@ -1,5 +1,5 @@
 name: embed
-description: Embed resource bytes with C23 and expose them to Dart via xmake.
+description: Embed resource bytes with C23 and expose them to Dart via embed_assets and native_toolchain_c.
 version: 1.0.0
 publish_to: none
 
@@ -9,11 +9,9 @@ environment:
 resolution: workspace
 
 dependencies:
-  code_assets: ^2.2.0
+  embed_assets: any
   hooks: ^2.2.0
   meta: ^1.19.0
-  native_toolchain_xmake: any
-  record_use: ^1.1.1
 
 dev_dependencies:
   ffigen: ^23.0.0

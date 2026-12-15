@@ -1,5 +1,5 @@
-import 'package:embed/src/native/embed.g.dart';
+import 'package:embed/embed.dart';
 
 void main() {
-  print(asset_file1_txt_size());
+  print(Assets.file1Txt.length);
 }
