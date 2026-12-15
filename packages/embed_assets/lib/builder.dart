@@ -71,7 +71,7 @@ final class _EmbedAssetsBuilder(final String headerDir, final String sourceDir)
     await buildStep.writeAsString(
       cSourceId,
       renderCSource(
-        headerInclude: p.posix.basename(headerId.path),
+        headerInclude: p.posix.relative(headerId.path, from: headerDir),
         cSourcePath: cSourceId.path,
         declarations: declarations,
       ),

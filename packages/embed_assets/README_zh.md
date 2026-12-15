@@ -127,16 +127,16 @@ targets:
           output_source_dir: native/src
 ```
 
-两个 hook 不读取 `build.yaml`。它们根据 `assetName` 推导默认的 C 文件和头文件搜索目录。例如，`assets.dart` 对应 `src/assets.c` 和 `include`，`models/assets.dart` 对应 `src/models/assets.c` 和 `include/models`。要使用上面的自定义目录，请在调用 `buildEmbedAssets` 和 `linkEmbedAssets` 时都加上以下参数。
+默认情况下，`buildEmbedAssets` 编译 `src/<name>.c`，并在 `include/` 下查找头文件。使用上面的自定义目录时，在 [`hook/build.dart`](../../example/embed/hook/build.dart) 中传入以下参数。
 
 ```dart
 sources: const ['native/src/assets.c'],
 includes: const ['native/include'],
 ```
 
-两个辅助函数将这两个可选的 `List<String>` 参数传给 `CLibrary`。每个列表都会替换对应的默认值。`sources` 包含生成的 C 文件和需要一同编译的其他 C 文件，`includes` 列出头文件所在的目录。所有路径都相对于包根目录。[示例](../../example/embed/hook/paths.dart) 中的两个 hook 共用这两份列表。
+每个列表都可以指定多个相对于包根目录的路径，传入后会覆盖对应的默认值。对于 `lib/models/assets.dart`，将源文件改为 `native/src/models/assets.c`，头文件搜索根目录仍用 `native/include`。生成的 C 文件会引用 `models/assets.h`。
 
-修改目录后，重新运行 `dart run build_runner build`。生成器保留 `lib/` 下的子目录结构。例如，`lib/models/assets.dart` 对应的参数是 `sources: const ['native/src/models/assets.c']` 和 `includes: const ['native/include/models']`，后者指向 `assets.h` 所在的目录。Dart 分部文件仍位于 `lib/models/assets.g.dart`。
+修改目录后重新运行 `dart run build_runner build`。Dart 分部文件仍与声明文件同级。link hook 直接使用编译产物，无需配置路径。
 
 ## 示例
 

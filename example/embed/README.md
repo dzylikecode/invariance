@@ -48,14 +48,14 @@ targets:
           output_source_dir: native/src
 ```
 
-两个 hook 不读取 `build.yaml`。本例在 [`hook/paths.dart`](hook/paths.dart) 中定义了两份列表，分别传给 `buildEmbedAssets` 和 `linkEmbedAssets` 的同名参数。
+在 [`hook/build.dart`](hook/build.dart) 的 `buildEmbedAssets` 调用中指定编译输入。
 
 ```dart
-const sources = ['native/src/embed.c'];
-const includes = ['native/include'];
+sources: const ['native/src/embed.c'],
+includes: const ['native/include'],
 ```
 
-`sources` 可以加入其他要编译的 C 文件，`includes` 可以列出多个头文件搜索目录。修改输出目录时，请同步更新 `build.yaml` 和 `hook/paths.dart`，再运行 `dart run build_runner build`。输出目录使用相对于包根目录的 POSIX 路径，不能包含 `..` 路径段。
+修改目录时，同步更新 `build.yaml` 和 `hook/build.dart`，再运行 `dart run build_runner build`。link hook 直接使用编译产物。若使用默认的 `src/` 和 `include/`，可以省略这两项配置和参数。
 
 ## 修改资源
 

@@ -127,16 +127,16 @@ targets:
           output_source_dir: native/src
 ```
 
-The hooks do not read `build.yaml`. They derive the default C file and header search directory from `assetName`. For example, `assets.dart` maps to `src/assets.c` and `include`, while `models/assets.dart` maps to `src/models/assets.c` and `include/models`. To use the directories above, add these arguments to both `buildEmbedAssets` and `linkEmbedAssets`.
+For the default layout, `buildEmbedAssets` compiles `src/<name>.c` and searches `include/` for headers. For the custom layout above, pass the compiler inputs in [`hook/build.dart`](../../example/embed/hook/build.dart).
 
 ```dart
 sources: const ['native/src/assets.c'],
 includes: const ['native/include'],
 ```
 
-Both helpers pass the optional `List<String>` arguments to `CLibrary`. Each list replaces its default. In `sources`, list the generated C file and any extra C files you want to compile. In `includes`, list the directories containing the headers. All paths are relative to the package root. The [example](../../example/embed/hook/paths.dart) shares both lists between hooks.
+Each list replaces its default and accepts multiple paths relative to the package root. For `lib/models/assets.dart`, use `native/src/models/assets.c` and keep `native/include` as the search root. The generated C file includes `models/assets.h`.
 
-After changing directories, run `dart run build_runner build` again. The builder preserves subdirectories under `lib/`. For `lib/models/assets.dart`, use `sources: const ['native/src/models/assets.c']` and `includes: const ['native/include/models']` so the compiler can find `assets.h`. The Dart part stays at `lib/models/assets.g.dart`.
+Run `dart run build_runner build` after changing directories. The Dart part stays beside its source. The link hook uses the compiled library and needs no path configuration.
 
 ## Example
 

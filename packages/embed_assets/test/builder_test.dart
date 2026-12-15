@@ -32,7 +32,7 @@ void main() {
       ]);
     });
 
-    test('computes #embed from the actual C source directory', () {
+    test('resolves nested includes and embeds from different roots', () {
       final paths = outputs({
         'output_header_dir': 'native/include',
         'output_source_dir': 'native/src',
@@ -43,7 +43,7 @@ void main() {
         'native/src/models/assets.c',
       ]);
       final source = renderCSource(
-        headerInclude: 'assets.h',
+        headerInclude: 'models/assets.h',
         cSourcePath: paths.last,
         declarations: const [
           EmbedDeclaration(
@@ -54,6 +54,7 @@ void main() {
           ),
         ],
       );
+      expect(source, contains('#include "models/assets.h"'));
       expect(source, contains('#embed "../../../assets/model.bin"'));
     });
 
