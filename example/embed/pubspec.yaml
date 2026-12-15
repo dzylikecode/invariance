@@ -9,10 +9,10 @@ environment:
 resolution: workspace
 
 dependencies:
-  embed_assets: ^0.2.0
+  embed_assets: any
   hooks: ^2.2.0
   meta: ^1.19.0
 
 dev_dependencies:
-  build_runner: ^2.16.1
+  build_runner: any
   lints: ^6.0.0
