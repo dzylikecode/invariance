@@ -1,6 +1,6 @@
 # 用 C23 `#embed` 嵌入资源
 
-本例使用 [`embed_assets`](../../packages/embed_assets/README_zh.md) 0.2.0 将两个文本文件编译进原生库。程序通过 Dart 常量访问文件，运行时无需读取 `assets/` 目录。
+本例使用 [`embed_assets`](../../packages/embed_assets/README_zh.md) 将两个文本文件编译进原生库。程序通过 Dart 常量访问文件，运行时无需读取 `assets/` 目录。
 
 ## 运行示例
 
@@ -36,7 +36,9 @@ abstract final class Assets {
 
 ## 配置输出目录
 
-本例在 [`build.yaml`](build.yaml) 中将头文件和 C 源文件从默认的 `include/` 和 `src/` 移到 `native/` 下。
+默认情况下，生成器在 `native/` 下保留 `lib/` 的目录结构。例如，`lib/embed.dart` 对应 `native/embed.h` 和 `native/embed.c`。可以参考[使用默认布局的示例](../../packages/embed_assets/example/)。
+
+本例通过 [`build.yaml`](build.yaml) 将头文件和 C 源文件分开存放。
 
 ```yaml
 targets:
@@ -55,7 +57,7 @@ sources: const ['native/src/embed.c'],
 includes: const ['native/include'],
 ```
 
-修改目录时，同步更新 `build.yaml` 和 `hook/build.dart`，再运行 `dart run build_runner build`。link hook 直接使用编译产物。若使用默认的 `src/` 和 `include/`，可以省略这两项配置和参数。
+修改目录时，同步更新 `build.yaml` 和 `hook/build.dart`，再运行 `dart run build_runner build`。如果只配置一个目录，另一个仍默认为 `native/`。使用默认布局时，可以同时省略这两项配置和对应的编译参数。link hook 无需配置路径。
 
 ## 修改资源
 

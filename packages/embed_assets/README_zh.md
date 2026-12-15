@@ -6,116 +6,100 @@
 
 ## 特性
 
-- **单注解声明**：使用 `@EmbedAsset` 标注 `const` 顶层变量或 `static const` 字段，写法类似 `freezed`。
-- **`build_runner` 一对三生成**：每个包含 `@EmbedAsset` 的 `lib/<name>.dart` 默认产出 `lib/<name>.g.dart`、`include/<name>.h` 和 `src/<name>.c`，无需额外 CLI、`ffigen` 或 `libclang`。
-- **默认零拷贝**：`EmbeddedFile.bytes` 返回由原生库只读数据段直接支撑的不可变视图；需要可写缓冲区时显式调用 `clone()`。
-- **配合 `native_toolchain_c` 自动裁剪**：内置 `buildEmbedAssets` 和 `linkEmbedAssets` hook 辅助函数，在 `dart build` 时自动裁剪未引用的资产符号。
+- **单注解声明**。使用 `@EmbedAsset` 标注 `const` 顶层变量或 `static const` 字段，写法类似 `freezed`。
+- **自动生成 Dart 和 C 绑定**。`build_runner` 在声明文件旁生成 Dart 分部文件，在 `native/` 下按 `lib/` 的目录结构生成头文件和 C 源文件，无需额外 CLI、`ffigen` 或 `libclang`。
+- **零拷贝读取**。`EmbeddedFile.bytes` 返回原生数据的只读视图。调用 `clone()` 可获取由 Dart 管理的可写副本。
+- **配合 `native_toolchain_c` 自动裁剪**。内置 `buildEmbedAssets` 和 `linkEmbedAssets` hook 辅助函数，在 `dart build` 时自动裁剪未引用的资产符号。
 
 ## 环境要求
 
 - Dart SDK `^3.13.0`（使用了 primary constructor 与 `record_use`）。
-- 支持 C23 `#embed` 的 C 编译器。示例已在 Apple Clang 21 上通过验证。
+- 支持 C23 `#embed` 的 C 编译器。
 
 ## 安装
 
-在声明资源的包中添加以下依赖，然后运行 `dart pub get`。
+在声明资源的包中运行以下命令。
 
-```yaml
-dependencies:
-  embed_assets: ^0.2.0
-  hooks: ^2.2.0
-
-dev_dependencies:
-  build_runner: ^2.16.1
+```sh
+dart pub add embed_assets hooks dev:build_runner
 ```
-
-**从 0.1.0 升级**时，先用旧版的 `dart run embed_assets clean` 清理生成文件。如果已经升级，只需移除 `include/` 下旧版生成的头文件和 `src/embedded/` 下旧版生成的 C 文件。将脚本中的生成命令改为 `dart run build_runner build`，已有的 `@EmbedAsset` 声明可以保留。
 
 ## 使用方式
 
-### 1. 声明嵌入文件
+1. 声明嵌入文件
 
-在源文件里引入 `package:embed_assets/embed_assets.dart` 并声明 `part '<file>.g.dart';`：
+    在 `lib/src/assets.dart` 中声明资源并引入生成的分部文件。
+
+    ```dart
+    import 'package:embed_assets/embed_assets.dart';
+
+    part 'assets.g.dart';
+
+    @EmbedAsset('assets/hello.txt')
+    const file1Txt = _$file1Txt;
+    ```
+
+2. 生成代码
+
+    ```bash
+    dart run build_runner build
+    #如果需要监听
+    dart run build_runner watch
+    ```
+
+    `lib/src/assets.dart` 默认生成以下三个文件。
+
+    ```text
+    <package_root>/
+    ├── lib/src/assets.g.dart
+    ├── native/src/assets.h
+    └── native/src/assets.c
+    ```  
+
+3. 配置 hook
+
+    ```dart
+    // hook/build.dart
+    import 'package:embed_assets/hooks.dart';
+    import 'package:hooks/hooks.dart';
+
+    void main(List<String> args) => build(
+      args,
+      (input, output) => buildEmbedAssets(
+        input: input,
+        output: output,
+        assetName: 'src/assets.dart',
+      ),
+    );
+    ```
+
+    ```dart
+    // hook/link.dart
+    import 'package:embed_assets/hooks.dart';
+    import 'package:example/src/assets.dart' show embedAssetsRecordUseMapping;
+    import 'package:hooks/hooks.dart';
+
+    void main(List<String> args) => link(
+      args,
+      (input, output) => linkEmbedAssets(
+        input: input,
+        output: output,
+        assetName: 'src/assets.dart',
+        recordUseMapping: embedAssetsRecordUseMapping,
+      ),
+    );
+    ```
+
 
 ```dart
-import 'package:embed_assets/embed_assets.dart';
-
-export 'package:embed_assets/embed_assets.dart' show EmbeddedFile;
-
-part 'assets.g.dart';
-
-abstract final class RawAssets {
-  @EmbedAsset('assets/model.onnx')
-  static const model = _$model;
-
-  @EmbedAsset('assets/robot.xml', symbol: 'custom_robot_xml')
-  static const robotXml = _$robotXml;
-}
+final size = file1Txt.length;        // 获取字节长度，不创建视图对象
+final view = file1Txt.bytes;         // 零拷贝只读 Uint8List 视图
+final mutable = file1Txt.clone();    // 显式分配 Dart 堆上的可写副本
 ```
 
-同步读取嵌入字节：
+### 自定义原生文件输出目录（可选）
 
-```dart
-final size = RawAssets.model.length;        // 获取字节长度，不创建视图对象
-final view = RawAssets.model.bytes;         // 零拷贝只读 Uint8List 视图
-final mutable = RawAssets.model.clone();    // 显式分配 Dart 堆上的可写副本
-```
-
-### 2. 运行 `build_runner`
-
-```bash
-dart run build_runner build
-dart run build_runner watch
-```
-
-`lib/assets.dart` 默认生成以下文件。
-
-```text
-<package_root>/
-├── include/assets.h
-├── src/assets.c
-└── lib/assets.g.dart
-```
-
-### 3. 配置 Hooks（`native_toolchain_c`）
-
-```dart
-// hook/build.dart
-import 'package:embed_assets/hooks.dart';
-import 'package:hooks/hooks.dart';
-
-void main(List<String> args) => build(
-  args,
-  (input, output) => buildEmbedAssets(
-    input: input,
-    output: output,
-    assetName: 'assets.dart',
-  ),
-);
-```
-
-```dart
-// hook/link.dart
-import 'package:embed_assets/hooks.dart';
-import 'package:hooks/hooks.dart';
-import 'package:my_pkg/assets.dart' show embedAssetsRecordUseMapping;
-
-void main(List<String> args) => link(
-  args,
-  (input, output) => linkEmbedAssets(
-    input: input,
-    output: output,
-    assetName: 'assets.dart',
-    recordUseMapping: embedAssetsRecordUseMapping,
-  ),
-);
-```
-
-`assetName` 填写 Dart 库相对于 `lib/` 的路径。两个 hook 的 `libraryName` 默认都是 `<packageName>_assets`。如果多个库都声明了资源，请为每个库分别调用两个辅助函数，为不同库指定不同的 `libraryName`，并在链接时传入各自的 `embedAssetsRecordUseMapping`。
-
-### 4. 自定义原生文件输出目录（可选）
-
-在使用 `embed_assets` 的包根目录下编辑 `build.yaml`。头文件目录默认为 `include`，C 源文件目录默认为 `src`，两者可以单独设置。路径相对于包根目录，使用 POSIX 分隔符 `/`，不能包含 `..` 路径段。
+要分开存放头文件和 C 源文件，在包根目录的 `build.yaml` 中指定其中一个或两个输出目录。两项默认值都是 `native`。路径相对于包根目录，使用 POSIX 分隔符 `/`，不能包含 `..` 路径段。
 
 ```yaml
 targets:
@@ -127,20 +111,22 @@ targets:
           output_source_dir: native/src
 ```
 
-默认情况下，`buildEmbedAssets` 编译 `src/<name>.c`，并在 `include/` 下查找头文件。使用上面的自定义目录时，在 [`hook/build.dart`](../../example/embed/hook/build.dart) 中传入以下参数。
+[分目录示例](../../example/embed/) 在 `lib/embed.dart` 中声明资源。上述配置会生成 `native/include/embed.h` 和 `native/src/embed.c`。[build hook](../../example/embed/hook/build.dart) 调用 `buildEmbedAssets` 时传入以下参数。
 
 ```dart
-sources: const ['native/src/assets.c'],
+assetName: 'embed.dart',
+sources: const ['native/src/embed.c'],
 includes: const ['native/include'],
 ```
 
-每个列表都可以指定多个相对于包根目录的路径，传入后会覆盖对应的默认值。对于 `lib/models/assets.dart`，将源文件改为 `native/src/models/assets.c`，头文件搜索根目录仍用 `native/include`。生成的 C 文件会引用 `models/assets.h`。
+`sources` 指定 C 源文件，`includes` 指定头文件搜索根目录。每个列表都可以指定多个相对于包根目录的路径，传入后会覆盖对应的默认值。只调整一个目录时，传入对应的列表即可。
 
-修改目录后重新运行 `dart run build_runner build`。Dart 分部文件仍与声明文件同级。link hook 直接使用编译产物，无需配置路径。
+修改目录后重新运行 `dart run build_runner build`。Dart 分部文件仍与声明文件同级。link hook 无需配置路径。
 
 ## 示例
 
-- [嵌入资源文件](../../example/embed/)
+- [默认布局，头文件和 C 源文件都在 `native/` 下](example/)
+- [分开存放头文件和 C 源文件](../../example/embed/)
 
 ## 开发
 

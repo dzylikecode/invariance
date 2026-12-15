@@ -9,14 +9,14 @@ import 'package:record_use/record_use.dart';
 /// Builds the generated C23 source and registers incremental build dependencies.
 ///
 /// [sources] lists C source files and [includes] lists header search directories,
-/// relative to the package root. For `assetName: 'models/assets.dart'`, the
-/// defaults are `['src/models/assets.c']` and `['include']`.
+/// relative to the package root. For `assetName: 'src/assets.dart'`, the
+/// defaults are `['native/src/assets.c']` and `['native']`.
 Future<void> buildEmbedAssets({
   required BuildInput input,
   required BuildOutputBuilder output,
   required String assetName,
   List<String>? sources,
-  List<String> includes = const ['include'],
+  List<String> includes = const ['native'],
   String? libraryName,
   String std = 'c23',
 }) async {
@@ -31,7 +31,7 @@ Future<void> buildEmbedAssets({
   final library = CLibrary(
     name: libraryName ?? '${input.packageName}_assets',
     assetName: assetName,
-    sources: sources ?? ['src/${p.posix.setExtension(assetName, '.c')}'],
+    sources: sources ?? ['native/${p.posix.setExtension(assetName, '.c')}'],
     includes: includes,
     flags: splitSections
         ? const ['-ffunction-sections', '-fdata-sections']

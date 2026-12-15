@@ -8,13 +8,14 @@ import 'src/generator.dart';
 
 /// Creates the `build_runner` builder for `@EmbedAsset` declarations.
 ///
-/// Set `output_header_dir` and `output_source_dir` to override the package-relative
-/// native output directories. The Dart part always stays beside its source.
+/// Headers and C sources mirror the paths under `lib/` in `native/`. Override
+/// either root with `output_header_dir` or `output_source_dir`. The Dart part
+/// stays beside its source.
 Builder embedAssetsBuilder(BuilderOptions options) {
   final config = options.config;
   return _EmbedAssetsBuilder(
-    _directory(config, 'output_header_dir', 'include'),
-    _directory(config, 'output_source_dir', 'src'),
+    _directory(config, 'output_header_dir'),
+    _directory(config, 'output_source_dir'),
   );
 }
 
@@ -79,8 +80,8 @@ final class _EmbedAssetsBuilder(final String headerDir, final String sourceDir)
   }
 }
 
-String _directory(Map<String, dynamic> config, String option, String fallback) {
-  if (!config.containsKey(option)) return fallback;
+String _directory(Map<String, dynamic> config, String option) {
+  if (!config.containsKey(option)) return 'native';
   final value = config[option];
   if (value is! String ||
       value.trim().isEmpty ||

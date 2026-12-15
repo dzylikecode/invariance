@@ -1,6 +1,6 @@
 name: embed_assets
 description: "Embed files in Dart native libraries with C23 #embed and build_runner. Read bytes without copying and tree-shake unused assets."
-version: 0.2.1
+version: 0.3.0
 repository: https://github.com/dzylikecode/invariance/tree/main/packages/embed_assets
 
 platforms:

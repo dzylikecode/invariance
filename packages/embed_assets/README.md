@@ -2,120 +2,110 @@
 
 [English](README.md) | [中文](README_zh.md)
 
-Tree-shakeable C23 `#embed` file assets and `build_runner` generator for Dart.
+Embed files in Dart apps with C23 `#embed` and `build_runner`. Tree shaking removes unused assets from the compiled app.
 
 ## Features
 
-- **Single-annotation declaration**: Mark `const` top-level variables or `static const` fields with `@EmbedAsset`, similar to `freezed`.
-- **1-to-3 file output via `build_runner`**: By default, each annotated `lib/<name>.dart` emits `lib/<name>.g.dart`, `include/<name>.h`, and `src/<name>.c` without requiring a custom CLI, `ffigen`, or `libclang`.
-- **Zero-copy by default**: `EmbeddedFile.bytes` returns an unmodifiable zero-copy view backed by the native library's read-only data segment; call `clone()` when a mutable Dart-owned copy is needed.
-- **Tree-shaking via `native_toolchain_c`**: Built-in `buildEmbedAssets` and `linkEmbedAssets` hooks strip unused assets during `dart build`.
+- **Declare each asset with one annotation.** Mark a top-level `const` variable or a `static const` field with `@EmbedAsset` to generate bindings, much like `freezed`.
+- **Generate Dart and C bindings with `build_runner`.** The Dart part goes beside its source file. Headers and C sources mirror the `lib/` directory structure under `native/`. No extra CLI, `ffigen`, or `libclang` is required.
+- **Read bytes without copying.** `EmbeddedFile.bytes` returns a read-only view of the native data. Call `clone()` for a writable copy on the Dart heap.
+- **Remove unused assets with `native_toolchain_c`.** The `buildEmbedAssets` and `linkEmbedAssets` hooks strip unused asset symbols during `dart build`.
 
 ## Prerequisites
 
 - Dart SDK `^3.13.0` (uses primary constructors and `record_use`).
-- A C compiler with C23 `#embed` support. The example has been tested with Apple Clang 21.
+- A C compiler with C23 `#embed` support.
 
 ## Installation
 
-Add these dependencies to the package that declares the assets, then run `dart pub get`.
+Run this command in the package that declares the assets.
 
-```yaml
-dependencies:
-  embed_assets: ^0.2.0
-  hooks: ^2.2.0
-
-dev_dependencies:
-  build_runner: ^2.16.1
+```sh
+dart pub add embed_assets hooks dev:build_runner
 ```
-
-**Upgrading from 0.1.0** — Run `dart run embed_assets clean` before upgrading to remove the old generated files. If you have already upgraded, remove only the old generated header in `include/` and generated C files in `src/embedded/`. Replace the old CLI command in your scripts with `dart run build_runner build`. Existing `@EmbedAsset` declarations can stay as they are.
 
 ## Usage
 
-### 1. Declare embedded files
+1. Declare an embedded file
 
-Add `import 'package:embed_assets/embed_assets.dart';` and `part '<file>.g.dart';`:
+    Create `assets/hello.txt` in your package. In `lib/src/assets.dart`, declare the file and include the generated part.
+
+    ```dart
+    import 'package:embed_assets/embed_assets.dart';
+
+    part 'assets.g.dart';
+
+    @EmbedAsset('assets/hello.txt')
+    const file1Txt = _$file1Txt;
+    ```
+
+2. Generate the bindings
+
+    ```bash
+    dart run build_runner build
+
+    # To regenerate automatically as you edit, run this instead.
+    dart run build_runner watch
+    ```
+
+    By default, `build_runner` generates three files for `lib/src/assets.dart`.
+
+    ```text
+    <package_root>/
+    ├── lib/src/assets.g.dart
+    ├── native/src/assets.h
+    └── native/src/assets.c
+    ```
+
+3. Configure the build and link hooks
+
+    Set `assetName` in both hooks to the path of the Dart file relative to `lib/`. Replace `example` in the imports below with the package name from your `pubspec.yaml`.
+
+    ```dart
+    // hook/build.dart
+    import 'package:embed_assets/hooks.dart';
+    import 'package:hooks/hooks.dart';
+
+    void main(List<String> args) => build(
+      args,
+      (input, output) => buildEmbedAssets(
+        input: input,
+        output: output,
+        assetName: 'src/assets.dart',
+      ),
+    );
+    ```
+
+    ```dart
+    // hook/link.dart
+    import 'package:embed_assets/hooks.dart';
+    import 'package:example/src/assets.dart' show embedAssetsRecordUseMapping;
+    import 'package:hooks/hooks.dart';
+
+    void main(List<String> args) => link(
+      args,
+      (input, output) => linkEmbedAssets(
+        input: input,
+        output: output,
+        assetName: 'src/assets.dart',
+        recordUseMapping: embedAssetsRecordUseMapping,
+      ),
+    );
+    ```
+
+You can now read the embedded file synchronously.
 
 ```dart
-import 'package:embed_assets/embed_assets.dart';
+import 'package:example/src/assets.dart' show file1Txt;
 
-export 'package:embed_assets/embed_assets.dart' show EmbeddedFile;
-
-part 'assets.g.dart';
-
-abstract final class RawAssets {
-  @EmbedAsset('assets/model.onnx')
-  static const model = _$model;
-
-  @EmbedAsset('assets/robot.xml', symbol: 'custom_robot_xml')
-  static const robotXml = _$robotXml;
-}
+final size = file1Txt.length;      // Byte count without allocating a view.
+final view = file1Txt.bytes;       // Read-only, zero-copy Uint8List view.
+final mutable = file1Txt.clone();  // Writable copy on the Dart heap.
 ```
 
-Read the embedded bytes synchronously:
+### Customize native output directories (optional)
 
-```dart
-final size = RawAssets.model.length;        // Byte length without view allocation
-final view = RawAssets.model.bytes;         // Zero-copy read-only Uint8List
-final mutable = RawAssets.model.clone();    // Mutable Dart-owned heap copy
-```
-
-### 2. Run `build_runner`
-
-```bash
-dart run build_runner build
-dart run build_runner watch
-```
-
-The default layout for `lib/assets.dart` is shown below.
-
-```text
-<package_root>/
-├── include/assets.h
-├── src/assets.c
-└── lib/assets.g.dart
-```
-
-### 3. Configure hooks (`native_toolchain_c`)
-
-```dart
-// hook/build.dart
-import 'package:embed_assets/hooks.dart';
-import 'package:hooks/hooks.dart';
-
-void main(List<String> args) => build(
-  args,
-  (input, output) => buildEmbedAssets(
-    input: input,
-    output: output,
-    assetName: 'assets.dart',
-  ),
-);
-```
-
-```dart
-// hook/link.dart
-import 'package:embed_assets/hooks.dart';
-import 'package:hooks/hooks.dart';
-import 'package:my_pkg/assets.dart' show embedAssetsRecordUseMapping;
-
-void main(List<String> args) => link(
-  args,
-  (input, output) => linkEmbedAssets(
-    input: input,
-    output: output,
-    assetName: 'assets.dart',
-    recordUseMapping: embedAssetsRecordUseMapping,
-  ),
-);
-```
-
-Set `assetName` to the Dart library path relative to `lib/`. Both hooks default to `libraryName: '<packageName>_assets'`. If you have several annotated libraries, call both helpers for each library with a distinct `libraryName` and pass that library’s `embedAssetsRecordUseMapping` to the link helper.
-
-### 4. Customize native output directories (optional)
-
-Set either or both options in the consuming package’s `build.yaml`. The defaults are `include` for headers and `src` for C sources. Use POSIX paths relative to the package root, without `..` segments.
+To separate headers and C sources, set one or both output directories in your package's `build.yaml`. Both default to `native`. Use POSIX paths relative to the package root without `..` segments.
 
 ```yaml
 targets:
@@ -127,23 +117,23 @@ targets:
           output_source_dir: native/src
 ```
 
-For the default layout, `buildEmbedAssets` compiles `src/<name>.c` and searches `include/` for headers. For the custom layout above, pass the compiler inputs in [`hook/build.dart`](../../example/embed/hook/build.dart).
+The [split-directory example](../../example/embed/) declares its assets in `lib/embed.dart`. With the settings above, it generates `native/include/embed.h` and `native/src/embed.c`. Its [build hook](../../example/embed/hook/build.dart) passes these arguments to `buildEmbedAssets`.
 
 ```dart
-sources: const ['native/src/assets.c'],
+assetName: 'embed.dart',
+sources: const ['native/src/embed.c'],
 includes: const ['native/include'],
 ```
 
-Each list replaces its default and accepts multiple paths relative to the package root. For `lib/models/assets.dart`, use `native/src/models/assets.c` and keep `native/include` as the search root. The generated C file includes `models/assets.h`.
+Use `sources` for C files and `includes` for header search roots. Each list replaces its own default and accepts multiple package-relative paths. If you change just one directory, override only the corresponding list.
 
-Run `dart run build_runner build` after changing directories. The Dart part stays beside its source. The link hook uses the compiled library and needs no path configuration.
+After changing directories, run `dart run build_runner build`. The Dart part stays beside its source. The link hook needs no path configuration.
 
-## Example
+## Examples
 
-- [Embed resource files](../../example/embed/)
+- [Default layout with both files under `native/`](example/)
+- [Separate header and C source directories](../../example/embed/)
 
 ## Development
 
-For coding agents:
-
-- Keep the English and Chinese READMEs in sync.
+Coding agents should keep the English and Chinese READMEs in sync.

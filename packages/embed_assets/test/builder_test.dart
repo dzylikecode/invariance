@@ -4,18 +4,26 @@ import 'package:embed_assets/src/generator.dart';
 import 'package:test/test.dart';
 
 void main() {
-  List<String> outputs(Map<String, dynamic> config) {
+  List<String> outputs(
+    Map<String, dynamic> config, {
+    String path = 'lib/models/assets.dart',
+  }) {
     final builder = embedAssetsBuilder(BuilderOptions(config));
-    final input = AssetId('demo', 'lib/models/assets.dart');
+    final input = AssetId('demo', path);
     return expectedOutputs(builder, input).map((id) => id.path).toList();
   }
 
   group('Native output directories', () {
-    test('keeps existing defaults and the path below lib', () {
-      expect(outputs({}), [
-        'lib/models/assets.g.dart',
-        'include/models/assets.h',
-        'src/models/assets.c',
+    test('mirrors the path below lib in a single native directory', () {
+      expect(outputs({}, path: 'lib/assets.dart'), [
+        'lib/assets.g.dart',
+        'native/assets.h',
+        'native/assets.c',
+      ]);
+      expect(outputs({}, path: 'lib/src/assets.dart'), [
+        'lib/src/assets.g.dart',
+        'native/src/assets.h',
+        'native/src/assets.c',
       ]);
     });
 
@@ -23,11 +31,11 @@ void main() {
       expect(outputs({'output_header_dir': 'native/headers/'}), [
         'lib/models/assets.g.dart',
         'native/headers/models/assets.h',
-        'src/models/assets.c',
+        'native/models/assets.c',
       ]);
       expect(outputs({'output_source_dir': './c/generated'}), [
         'lib/models/assets.g.dart',
-        'include/models/assets.h',
+        'native/models/assets.h',
         'c/generated/models/assets.c',
       ]);
     });

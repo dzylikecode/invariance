@@ -1,3 +1,11 @@
+## 0.3.0
+
+- **breaking** — Generated headers and C source files now mirror the `lib/` directory structure under `native/` by default. For example, `lib/src/assets.dart` generates `native/src/assets.h` and `native/src/assets.c`.
+
+---
+
+- **变更** — 头文件和 C 源文件默认生成到 `native/` 下，目录结构与 `lib/` 一致。例如，`lib/src/assets.dart` 对应 `native/src/assets.h` 和 `native/src/assets.c`。
+
 ## 0.2.1
 
 - **fix**: On Linux and Android, the linker can now discard unused asset functions and their embedded bytes even when several assets share one C source file.

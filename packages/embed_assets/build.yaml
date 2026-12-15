@@ -5,7 +5,7 @@ builders:
     build_extensions:
       'lib/{{}}.dart':
         - 'lib/{{}}.g.dart'
-        - 'include/{{}}.h'
-        - 'src/{{}}.c'
+        - 'native/{{}}.h'
+        - 'native/{{}}.c'
     auto_apply: dependents
     build_to: source

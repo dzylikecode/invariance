@@ -99,7 +99,7 @@ abstract final class RawAssets {
 
       final cSource = renderCSource(
         headerInclude: 'embed.h',
-        cSourcePath: 'src/embed.c',
+        cSourcePath: 'native/embed.c',
         declarations: declarations,
       );
       expect(cSource, contains('#include "embed.h"'));
