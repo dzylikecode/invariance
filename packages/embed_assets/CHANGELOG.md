@@ -1,18 +1,20 @@
-## Unreleased
+## unrelease
 
-- **change** — Default C symbols now use `<package>_<normalized_path>`. For example, `example_assets_assets_hello_txt` becomes `example_assets_hello_txt`. Explicit `symbol` values and library names stay the same.
+- **change**: Default C function names now combine the package name and the normalized asset path without the extra `_assets` between them.
+- **change**: In C mode, `XXX_EXTERN_C` now expands to nothing instead of `extern`.
 
 ---
 
-- **变更** — 默认 C 函数名由包名和规范化后的资源路径直接拼接，去掉中间额外的 `_assets`。例如，`example_assets_assets_hello_txt` 变为 `example_assets_hello_txt`。显式指定的 `symbol` 和动态库名保持不变。
+- **变更**：默认 C 函数名由包名和规范化后的资源路径直接拼接，去掉中间额外的 `_assets`。
+- **变更**：在 C 模式下，`XXX_EXTERN_C` 宏的定义从 `extern` 改为空。
 
 ## 0.3.0
 
-- **breaking** — Generated headers and C source files now mirror the `lib/` directory structure under `native/` by default. For example, `lib/src/assets.dart` generates `native/src/assets.h` and `native/src/assets.c`.
+- **change**: Headers and C source files are now generated under `native/` by default, mirroring the directory structure of `lib/`. For example, `lib/src/assets.dart` generates `native/src/assets.h` and `native/src/assets.c`.
 
 ---
 
-- **变更** — 头文件和 C 源文件默认生成到 `native/` 下，目录结构与 `lib/` 一致。例如，`lib/src/assets.dart` 对应 `native/src/assets.h` 和 `native/src/assets.c`。
+- **变更**：头文件和 C 源文件默认生成到 `native/` 下，目录结构与 `lib/` 一致。例如，`lib/src/assets.dart` 对应 `native/src/assets.h` 和 `native/src/assets.c`。
 
 ## 0.2.1
 
@@ -24,9 +26,9 @@
 
 ## 0.2.0
 
-- **breaking**: Replace the standalone `embed_assets` CLI with `build_runner`. Add `build_runner` to your dev dependencies, then run `dart run build_runner build` or `dart run build_runner watch`.
-- **breaking**: Generate one header and one C source per annotated Dart library. For `lib/assets.dart`, the builder writes `lib/assets.g.dart`, `include/assets.h`, and `src/assets.c`. Set `std` only on `buildEmbedAssets`. The link helper now consumes compiled assets directly.
-- **feature**: Customize header and C source directories with `output_header_dir` and `output_source_dir`. `buildEmbedAssets` accepts `sources` and `includes` for multiple C files and header search roots.
+- **breaking**: Remove the standalone `embed_assets` CLI. Add `build_runner` to your dev dependencies, then run `dart run build_runner build` to generate files or `dart run build_runner watch` to watch for changes.
+- **breaking**: Generate one header and one C source file per annotated Dart library. For example, `lib/assets.dart` generates `lib/assets.g.dart`, `include/assets.h`, and `src/assets.c`. Set `std` only in `buildEmbedAssets`. `linkEmbedAssets` now uses the compiled assets directly.
+- **feature**: Customize the header and C source directories with `output_header_dir` and `output_source_dir`. In `buildEmbedAssets`, use `sources` to specify multiple C files and `includes` to specify header search directories.
 
 ---
 
@@ -36,9 +38,9 @@
 
 ## 0.1.0
 
-- **feature**: add `@EmbedAsset` annotation and `EmbeddedFile` with zero-copy read-only `bytes` (`asUnmodifiableView`), `length`, and mutable `clone()`.
-- **feature**: add `embed_assets` CLI (`generate` with `--check`, `watch` with debounce, and `clean`) generating `include/<lib>.h`, per-asset C23 `#embed` units under `src/embedded/`, and unified `.g.dart` part files containing FFI bindings and `embedAssetsRecordUseMapping`.
-- **feature**: add `buildEmbedAssets` and `linkEmbedAssets` hook helpers powered by `native_toolchain_c` with automatic `<packageName>_assets` library naming and `record_use` tree-shaking.
+- **feature**: Add the `@EmbedAsset` annotation and `EmbeddedFile`, which exposes a zero-copy, read-only `bytes` view via `asUnmodifiableView` and a `length` getter. `clone()` allocates a writable copy.
+- **feature**: Add the `embed_assets` CLI with `generate` (including `--check`), debounced `watch`, and `clean`. It generates `include/<lib>.h`, a C23 `#embed` translation unit per asset under `src/embedded/`, and a combined `.g.dart` part file containing FFI bindings and `embedAssetsRecordUseMapping`.
+- **feature**: Add the `buildEmbedAssets` and `linkEmbedAssets` hook helpers based on `native_toolchain_c`. They derive the default library name as `<packageName>_assets` and support symbol tree shaking via `record_use`.
 
 ---
 
