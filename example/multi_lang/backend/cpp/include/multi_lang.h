@@ -4,7 +4,7 @@
 #ifdef __cplusplus
 #  define MULTI_LANG_EXTERN_C extern "C"
 #else
-#  define MULTI_LANG_EXTERN_C extern
+#  define MULTI_LANG_EXTERN_C
 #endif
 
 #if defined(_WIN32)

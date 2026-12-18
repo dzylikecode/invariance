@@ -197,7 +197,7 @@ String renderHeader({
 #ifdef __cplusplus
 #  define ${upper}_EXTERN_C extern "C"
 #else
-#  define ${upper}_EXTERN_C extern
+#  define ${upper}_EXTERN_C
 #endif
 #if defined(_WIN32)
 #  if defined(${upper}_STATIC)
